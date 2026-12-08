@@ -1,0 +1,5 @@
+.DS_Store
+.idea/
+
+# Raw source images stay local; the derived jpg and thumbnail images are committed.
+images/original/
