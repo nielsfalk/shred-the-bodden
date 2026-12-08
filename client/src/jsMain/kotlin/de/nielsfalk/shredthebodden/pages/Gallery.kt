@@ -68,6 +68,7 @@ import org.jetbrains.compose.web.css.cssRem
 import org.jetbrains.compose.web.css.percent
 import org.jetbrains.compose.web.css.px
 import org.jetbrains.compose.web.css.vh
+import org.w3c.dom.HTMLAnchorElement
 
 private val galleryJson = Json { ignoreUnknownKeys = true }
 
@@ -267,11 +268,20 @@ private fun FullSizeViewer(
             ) {
                 Row(modifier = Modifier.gap(0.75.cssRem)) {
                     ViewerButton("‹ Previous", onClick = { onSelect(previousImageIndex(index, images.size)) })
+                    ViewerButton("Download", onClick = { downloadImage(image.full) })
                     ViewerButton("Next ›", onClick = { onSelect(nextImageIndex(index, images.size)) })
                 }
             }
         }
     }
+}
+
+/** Saves the image at [path] under its own file name. */
+private fun downloadImage(path: String) {
+    val link = document.createElement("a") as HTMLAnchorElement
+    link.href = path
+    link.download = path.substringAfterLast('/')
+    link.click()
 }
 
 @Composable
