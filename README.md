@@ -166,6 +166,13 @@ from the site's base path, which is set for GitHub Pages (see
 The server tests start a PostgreSQL container through Testcontainers, so running
 them needs Docker. `./gradlew build` runs them together with the client build.
 
+The npm packages of the Kotlin/JS toolchain are pinned in
+`kotlin-js-store/yarn.lock`, which is committed. Without it, every build takes
+the version that was published last, and that version may not be ready to
+download yet. After the Kotlin, Compose or Kobweb version changes, the build
+reports a changed lock file; then run `./gradlew kotlinUpgradeYarnLock` and
+commit the result.
+
 Install the Git hooks once per clone:
 
 ```sh

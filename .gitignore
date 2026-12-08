@@ -2,7 +2,6 @@
 .gradle/
 .kotlin/
 build/
-kotlin-js-store/
 
 # IDE
 .idea/
@@ -11,6 +10,8 @@ out/
 
 # Node (Kotlin/JS tooling)
 node_modules/
+# kotlin-js-store/yarn.lock is committed on purpose: it pins the npm packages
+# so the build does not resolve a version that was published moments ago.
 
 # OS
 .DS_Store
