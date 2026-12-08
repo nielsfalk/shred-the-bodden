@@ -8,7 +8,9 @@ dark, responsive landing page with a photo gallery and an imprint.
 T01 to T04 are complete: the repository, gallery images, image build script,
 Gradle multi-module scaffold, tests, git hooks, and the first three pages are in
 place. The gallery shows Finder-tagged "Green" designs first, then the newest
-designs, and opens every image in a full-size viewer.
+designs, and opens every image in a full-size viewer. The voting server (T05)
+stores votes in PostgreSQL; the gallery gets voting and vote-based sorting in
+T06.
 
 ## Tech stack
 
@@ -18,7 +20,7 @@ designs, and opens every image in a full-size viewer.
 - **Build:** Gradle multi-module build (`client`, `server`, `shared`)
 - **Tests:** Kotest `FreeSpec`, Kotlin power asserts, Kotlin Datatable plugin
 - **Git hooks:** `scripts/git-hooks`, installed with `./gradlew installHooks`
-- **Database:** PostgreSQL via Exposed will be added with voting (T05)
+- **Database:** PostgreSQL through Exposed and HikariCP, used by the voting API (T05)
 
 ## Pages
 
@@ -44,7 +46,8 @@ pages on mobile and desktop.
   - `Back` or `Escape` closes the viewer.
   - `ArrowLeft` and `ArrowRight` navigate while it is open.
   - The page behind the overlay does not scroll.
-- Voting and vote-based sorting come in T05.
+- Voting and vote-based sorting come with T06. The voting server they call is
+  in place (T05); see [Voting server](#voting-server).
 
 ### Imprint (`/imprint`)
 
@@ -83,6 +86,36 @@ The image pipeline is `images/build-images.kts`:
 - Each source image produces one `.jpg` with the same base name in
   `thumbnail/` and `jpg/`.
 
+## Voting server
+
+The Ktor server in `server/` stores gallery votes in PostgreSQL through Exposed
+and HikariCP. The client does not call it yet; that is T06.
+
+| Method and path          | Behaviour                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| `GET /`                  | Answers `{}`.                                                                       |
+| `GET /api/health`        | Reports that the server runs; it needs no database.                                 |
+| `POST /votes/{filename}` | Saves one vote for the image. The body may be `{}` or empty. Answers `201 Created`. |
+| `GET /votes`             | JSON array of the voted file names, the most votes first, ties by file name.        |
+
+- `{filename}` is the gallery image's jpg file name, such as `147_highlife.jpg`.
+  Letters, digits, `_`, `-` and the `.jpg` ending are accepted. Anything else
+  answers `400` and saves nothing.
+- Anyone can vote for an image any number of times.
+- Only requests from `localhost`, `127.0.0.1` or a `*.github.io` page are
+  served, on any port and over `http` or `https`. Every other request answers
+  `403`, including requests without an `Origin` header such as curl or a health
+  check.
+- The server starts without contacting the database. The connection and the
+  `votes` table are created by the first `POST /votes/{filename}` or
+  `GET /votes`. The deployment starts the server on its first request, so the
+  client must not call it on page load (T06).
+- Set `DATABASE_URL` to a PostgreSQL url, either
+  `postgres://user:password@host/database` or `jdbc:postgresql://host/database`.
+  `DATABASE_USER` and `DATABASE_PASSWORD` supply credentials that the url lacks.
+  Without `DATABASE_URL` the server still starts and the vote endpoints answer
+  `503`.
+
 ## Development
 
 Prerequisites:
@@ -101,6 +134,9 @@ cd client && kobweb run
 The client runs at `http://localhost:8081`; the server exposes
 `GET http://localhost:8080/api/health`.
 
+The server tests start a PostgreSQL container through Testcontainers, so running
+them needs Docker. `./gradlew build` runs them together with the client build.
+
 Install the Git hooks once per clone:
 
 ```sh
@@ -115,5 +151,6 @@ Git commit rules are in [agents.md](agents.md).
 - [x] T02 set up the project from pwaTemplate with its Gradle configuration and stack
 - [x] T03 implement the landing page with hero, gallery, and imprint
 - [x] T04 implement the gallery (thumbnail mode, green-tagged first then date sorting, full-size navigation)
-- [ ] T05 implement voting, vote-based sorting, and PostgreSQL persistence
-- [ ] T06 deploy the page
+- [x] T05 implement the voting server: store votes in PostgreSQL with `POST /votes/{filename}` and `GET /votes`, reachable only from github.io or localhost
+- [ ] T06 implement voting and vote-based sorting in the client; call the server only when a visitor votes or sorts by votes
+- [ ] T07 deploy the page
