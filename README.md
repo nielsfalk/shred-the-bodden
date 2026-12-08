@@ -5,11 +5,12 @@ dark, responsive landing page with a photo gallery and an imprint.
 
 ## Status
 
-T01 to T05, T07 to T09 and T11 are complete: the repository, gallery images, image
+T01 to T05, T07 to T09, T11 and T12 are complete: the repository, gallery images, image
 build script, Gradle multi-module scaffold, tests, git hooks, the first three
 pages and the GitHub Pages deployment workflow are in place. The gallery shows Finder-tagged "Green" designs first,
 then the newest designs, and opens every image in a full-size viewer that can
-download it. Transparent originals keep their transparency. The order page
+download it and that navigates with the arrow keys and with swipes on a touch
+screen. Transparent originals keep their transparency. The order page
 explains how to order merch with a design. The voting server (T05) stores a vote
 count per image in PostgreSQL; the gallery gets voting and vote-based sorting in
 T06.
@@ -53,6 +54,10 @@ pages on mobile and desktop, in this order: Gallery, Order, Imprint.
   - `Download` saves the full-size image under its own file name.
   - `Back` or `Escape` closes the viewer.
   - `ArrowLeft` and `ArrowRight` navigate while it is open.
+  - On a touch screen, a swipe left or up shows the next image and a swipe
+    right or down the previous one. A swipe counts when it covers 50 CSS pixels
+    horizontally or vertically, whichever is longer; a shorter touch is a tap.
+    Pinch zooming still works.
   - The page behind the overlay does not scroll.
 - Voting and vote-based sorting come with T06. The voting server they call is
   in place (T05); see [Voting server](#voting-server).
@@ -214,3 +219,4 @@ The static site is published to GitHub Pages by the workflow in
   - Run `kotlin images/build-images.kts` and check that it reports no failures.
   - Commit the regenerated files in `client/src/jsMain/resources/public/images/`, including `gallery-order.json`. Pushing publishes them through the deployment workflow.
 - [x] T11 label the images as generated with artificial intelligence, as Article 50 of the EU AI Act asks
+- [x] T12 navigate the full-size gallery view by swiping horizontally or vertically on mobile devices; the arrow keys stay
