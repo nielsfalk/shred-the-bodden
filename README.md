@@ -9,8 +9,8 @@ T01 to T05 and T07 are complete: the repository, gallery images, image build
 script, Gradle multi-module scaffold, tests, git hooks, and the first three pages
 are in place. The gallery shows Finder-tagged "Green" designs first, then the
 newest designs, and opens every image in a full-size viewer. Transparent
-originals keep their transparency. The voting server (T05) stores votes in
-PostgreSQL; the gallery gets voting and vote-based sorting in T06.
+originals keep their transparency. The voting server (T05) stores a vote count
+per image in PostgreSQL; the gallery gets voting and vote-based sorting in T06.
 
 ## Tech stack
 
@@ -94,17 +94,19 @@ The image pipeline is `images/build-images.kts`:
 The Ktor server in `server/` stores gallery votes in PostgreSQL through Exposed
 and HikariCP. The client does not call it yet; that is T06.
 
-| Method and path          | Behaviour                                                                           |
-| ------------------------ | ----------------------------------------------------------------------------------- |
-| `GET /`                  | Answers `{}`.                                                                       |
-| `GET /api/health`        | Reports that the server runs; it needs no database.                                 |
-| `POST /votes/{filename}` | Saves one vote for the image. The body may be `{}` or empty. Answers `201 Created`. |
-| `GET /votes`             | JSON array of the voted file names, the most votes first, ties by file name.        |
+| Method and path          | Behaviour                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| `GET /`                  | Answers `{}`.                                                                               |
+| `GET /api/health`        | Reports that the server runs; it needs no database.                                         |
+| `POST /votes/{filename}` | Raises the image's vote count by one. The body may be `{}` or empty. Answers `201 Created`. |
+| `GET /votes`             | JSON array of the voted file names, the most votes first, ties by file name.                |
 
 - `{filename}` is the gallery image's file name, such as `147_highlife.jpg` or
   `shred-the-bodden-original.png`. Letters, digits, `_`, `-` and a `.jpg` or
   `.png` ending are accepted. Anything else answers `400` and saves nothing.
-- Anyone can vote for an image any number of times.
+- The database keeps one row per image with its vote count. Every vote raises
+  the count by one, and anyone can vote for an image any number of times. The
+  counts stay in the database; `GET /votes` lists only the file names.
 - Only requests from `localhost`, `127.0.0.1` or a `*.github.io` page are
   served, on any port and over `http` or `https`. Every other request answers
   `403`, including requests without an `Origin` header such as curl or a health
@@ -154,7 +156,7 @@ Git commit rules are in [agents.md](agents.md).
 - [x] T02 set up the project from pwaTemplate with its Gradle configuration and stack
 - [x] T03 implement the landing page with hero, gallery, and imprint
 - [x] T04 implement the gallery (thumbnail mode, green-tagged first then date sorting, full-size navigation)
-- [x] T05 implement the voting server: store votes in PostgreSQL with `POST /votes/{filename}` and `GET /votes`, reachable only from github.io or localhost
+- [x] T05 implement the voting server: store a vote count per image in PostgreSQL and raise it on every vote, with `POST /votes/{filename}` and `GET /votes`, reachable only from github.io or localhost
 - [ ] T06 implement voting and vote-based sorting in the client; call the server only when a visitor votes or sorts by votes
 - [x] T07 keep transparency with build-images.kts: transparent originals become png instead of being flattened onto black
 - [ ] T08 deploy the page
