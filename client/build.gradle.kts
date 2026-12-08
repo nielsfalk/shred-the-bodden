@@ -32,6 +32,38 @@ dataTableScanner {
     sourceSets = listOf("jsTest")
 }
 
+// The gallery reads this manifest at runtime. Keeping it generated means the
+// image list and the newest-first dates cannot drift from the jpg resources.
+val generateImageManifest by tasks.registering {
+    group = "build"
+    description = "Generates images.json for the gallery from the jpg resources"
+
+    val jpgDir = layout.projectDirectory.dir("src/jsMain/resources/public/images/jpg")
+    val manifestDir = layout.buildDirectory.dir("generated/image-manifest")
+
+    inputs.dir(jpgDir)
+    outputs.dir(manifestDir)
+
+    doLast {
+        val files = jpgDir.asFile
+            .listFiles { file -> file.isFile && file.extension.equals("jpg", ignoreCase = true) }
+            ?.sortedBy { it.name }
+            .orEmpty()
+
+        val entries = files.joinToString(",\n") { file ->
+            val name = file.nameWithoutExtension
+            val escaped = name.replace("\\", "\\\\").replace("\"", "\\\"")
+            """    {"name":"$escaped","date":${file.lastModified()},"thumbnail":"/images/thumbnail/$escaped.jpg","jpg":"/images/jpg/$escaped.jpg"}"""
+        }
+
+        // "public" because Kobweb serves the contents of public/ from the site root.
+        manifestDir.get().file("public/images.json").asFile.apply {
+            parentFile.mkdirs()
+            writeText("{\n  \"images\": [\n$entries\n  ]\n}\n")
+        }
+    }
+}
+
 kotlin {
     configAsKobwebApplication("client")
 
@@ -46,12 +78,15 @@ kotlin {
     }
 
     sourceSets {
-        jsMain.dependencies {
-            implementation(project(":shared"))
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.html.core)
-            implementation(libs.kobweb.core)
-            implementation(libs.kobweb.silk)
+        jsMain {
+            resources.srcDir(layout.buildDirectory.dir("generated/image-manifest"))
+            dependencies {
+                implementation(project(":shared"))
+                implementation(libs.compose.runtime)
+                implementation(libs.compose.html.core)
+                implementation(libs.kobweb.core)
+                implementation(libs.kobweb.silk)
+            }
         }
         jsTest.dependencies {
             implementation(kotlin("test"))
@@ -64,6 +99,10 @@ kotlin {
 // generation must happen before KSP and compilation of the jsTest sources.
 tasks.matching { it.name == "kspTestKotlinJs" || it.name == "compileTestKotlinJs" }.configureEach {
     dependsOn("generateDataTables")
+}
+
+tasks.matching { it.name == "jsProcessResources" }.configureEach {
+    dependsOn(generateImageManifest)
 }
 
 // kotlin.assert does not exist on Kotlin/JS, so power-assert transforms assertTrue instead.
