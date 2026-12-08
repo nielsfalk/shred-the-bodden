@@ -1,0 +1,98 @@
+# Builds the site and publishes it to GitHub Pages.
+#
+# GitHub Pages can only serve static files, so the voting server (server/) is
+# not deployed by this workflow; see "Deployment" in README.md.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The deployment needs to write to GitHub Pages and to prove its identity.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never run two deployments at the same time; a newer push replaces an older run.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  # Keep in step with the Kobweb version in gradle/libs.versions.toml.
+  KOBWEB_CLI_VERSION: "0.9.23"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Make Gradle executable
+        run: chmod +x gradlew
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # Runs the client and server tests too. The server tests need Docker,
+      # which the GitHub runner provides.
+      - name: Build and test
+        run: ./gradlew build
+
+      - name: Find the browser version Kobweb exports with
+        id: browser-cache-id
+        run: echo "value=$(./gradlew -q :client:kobwebBrowserCacheId)" >> "$GITHUB_OUTPUT"
+
+      # The export downloads a browser on its first run; later runs reuse it.
+      - name: Cache the export browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.browser-cache-id.outputs.value }}
+
+      - name: Download the Kobweb CLI
+        uses: robinraju/release-downloader@v1.10
+        with:
+          repository: varabyte/kobweb-cli
+          tag: v${{ env.KOBWEB_CLI_VERSION }}
+          fileName: kobweb-${{ env.KOBWEB_CLI_VERSION }}.zip
+
+      - name: Unpack the Kobweb CLI
+        run: unzip "kobweb-${KOBWEB_CLI_VERSION}.zip"
+
+      - name: Export the site
+        working-directory: client
+        run: ../kobweb-${KOBWEB_CLI_VERSION}/bin/kobweb export --notty --layout static
+
+      - name: Prepare GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Package the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: client/.kobweb/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
