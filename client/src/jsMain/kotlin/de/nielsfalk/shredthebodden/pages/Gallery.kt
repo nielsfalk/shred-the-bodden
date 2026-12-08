@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.varabyte.kobweb.compose.css.Cursor
 import com.varabyte.kobweb.compose.css.ObjectFit
 import com.varabyte.kobweb.compose.css.Overflow
+import com.varabyte.kobweb.compose.css.TouchAction
 import com.varabyte.kobweb.compose.foundation.layout.Arrangement
 import com.varabyte.kobweb.compose.foundation.layout.Box
 import com.varabyte.kobweb.compose.foundation.layout.Column
@@ -32,10 +33,14 @@ import com.varabyte.kobweb.compose.ui.modifiers.letterSpacing
 import com.varabyte.kobweb.compose.ui.modifiers.maxWidth
 import com.varabyte.kobweb.compose.ui.modifiers.objectFit
 import com.varabyte.kobweb.compose.ui.modifiers.onClick
+import com.varabyte.kobweb.compose.ui.modifiers.onTouchCancel
+import com.varabyte.kobweb.compose.ui.modifiers.onTouchEnd
+import com.varabyte.kobweb.compose.ui.modifiers.onTouchStart
 import com.varabyte.kobweb.compose.ui.modifiers.overflow
 import com.varabyte.kobweb.compose.ui.modifiers.padding
 import com.varabyte.kobweb.compose.ui.modifiers.position
 import com.varabyte.kobweb.compose.ui.modifiers.setVariable
+import com.varabyte.kobweb.compose.ui.modifiers.touchAction
 import com.varabyte.kobweb.compose.ui.modifiers.top
 import com.varabyte.kobweb.compose.ui.modifiers.left
 import com.varabyte.kobweb.compose.ui.modifiers.width
@@ -57,6 +62,7 @@ import de.nielsfalk.shredthebodden.gallery.nextImageIndex
 import de.nielsfalk.shredthebodden.gallery.orderedGalleryImages
 import de.nielsfalk.shredthebodden.components.AiGeneratedNote
 import de.nielsfalk.shredthebodden.gallery.previousImageIndex
+import de.nielsfalk.shredthebodden.gallery.swipeDirection
 import de.nielsfalk.shredthebodden.shared.SiteText
 import de.nielsfalk.shredthebodden.ui.Theme
 import kotlinx.browser.document
@@ -71,6 +77,7 @@ import org.jetbrains.compose.web.css.percent
 import org.jetbrains.compose.web.css.px
 import org.jetbrains.compose.web.css.vh
 import org.w3c.dom.HTMLAnchorElement
+import org.w3c.dom.TouchList
 
 private val galleryJson = Json { ignoreUnknownKeys = true }
 
@@ -214,6 +221,7 @@ private fun FullSizeViewer(
     onSelect: (Int) -> Unit,
 ) {
     val image = images[index]
+    var swipeStart by remember { mutableStateOf<TouchPoint?>(null) }
 
     Box(
         modifier = Modifier
@@ -223,6 +231,27 @@ private fun FullSizeViewer(
             .fillMaxSize()
             .backgroundColor(Theme.background.copyf(alpha = 0.96f))
             .zIndex(1000)
+            // A swipe must reach the viewer instead of panning the page. Pinch
+            // zooming stays with the browser, which cancels the touch events.
+            .touchAction(TouchAction.PinchZoom)
+            .onTouchStart { event ->
+                // Only one finger makes a swipe; a second one starts a pinch.
+                swipeStart = if (event.touches.length == 1) event.changedTouches.firstPoint() else null
+            }
+            .onTouchEnd { event ->
+                val start = swipeStart
+                swipeStart = null
+                val end = event.changedTouches.firstPoint()
+                val direction =
+                    if (start != null && end != null) swipeDirection(end.x - start.x, end.y - start.y) else null
+
+                if (direction != null) {
+                    // A swipe is not a tap, so it must not also close the viewer.
+                    event.preventDefault()
+                    onSelect(direction.targetIndex(index, images.size))
+                }
+            }
+            .onTouchCancel { swipeStart = null }
             .onClick { onClose() },
         contentAlignment = Alignment.Center,
     ) {
@@ -287,6 +316,16 @@ private fun downloadImage(path: String) {
     link.download = path.substringAfterLast('/')
     link.click()
 }
+
+/** Where a finger touches the screen, in CSS pixels. */
+private data class TouchPoint(
+    val x: Double,
+    val y: Double,
+)
+
+/** The first touch a touch event reports, or `null` when it reports none. */
+private fun TouchList.firstPoint(): TouchPoint? =
+    item(0)?.let { TouchPoint(it.clientX.toDouble(), it.clientY.toDouble()) }
 
 @Composable
 private fun ViewerButton(text: String, onClick: () -> Unit) {
