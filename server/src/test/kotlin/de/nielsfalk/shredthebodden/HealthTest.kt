@@ -16,7 +16,9 @@ class HealthTest : FreeSpec({
                 module()
             }
 
-            val response = client.get("/api/health")
+            val response = client.get("/api/health") {
+                header(HttpHeaders.Origin, "http://localhost:8081")
+            }
 
             assert(response.status == HttpStatusCode.OK)
             val health = Json.decodeFromString<HealthResponse>(response.bodyAsText())
@@ -25,7 +27,7 @@ class HealthTest : FreeSpec({
         }
     }
 
-    "GET /api/health answers a CORS preflight" {
+    "GET /api/health answers a CORS preflight from localhost" {
         testApplication {
             application {
                 module()

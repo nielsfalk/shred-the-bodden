@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.power.assert)
+    alias(libs.plugins.datatable)
 }
 
 group = "de.nielsfalk.shredthebodden"
@@ -31,8 +32,19 @@ dependencies {
     testImplementation(libs.ktor.server.test.host)
 }
 
+// Data tables are declared in the test sources only.
+dataTableScanner {
+    sourceSets = listOf("test")
+}
+
 tasks.test {
     useJUnitPlatform()
+}
+
+// The datatable plugin generates data classes from @Data tables in the sources;
+// generation must happen before compilation of the test sources.
+tasks.matching { it.name == "compileTestKotlin" }.configureEach {
+    dependsOn("generateDataTables")
 }
 
 tasks.register<JavaExec>("run") {

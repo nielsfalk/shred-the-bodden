@@ -2,7 +2,9 @@ package de.nielsfalk.shredthebodden
 
 import de.nielsfalk.shredthebodden.shared.HealthResponse
 import de.nielsfalk.shredthebodden.shared.SiteText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.server.application.*
 import io.ktor.server.cio.*
 import io.ktor.server.engine.*
@@ -22,14 +24,21 @@ fun Application.module() {
     install(ContentNegotiation) {
         json()
     }
+    // Rejects every request that does not come from localhost or a GitHub Pages
+    // site, including requests without an Origin header.
+    install(OriginRestriction)
     install(CORS) {
-        // Allow the Kobweb dev server (and any static host in production) to call
-        // this API from the browser. TODO: restrict to specific origins in production.
-        anyHost()
-        // Allow JSON request bodies for future API calls (for example voting).
+        // The same origins OriginRestriction allows, on any port, so browsers
+        // may read the responses.
+        allowOrigins { isAllowedOrigin(it) }
+        allowMethod(HttpMethod.Get)
+        allowMethod(HttpMethod.Post)
         allowHeader(HttpHeaders.ContentType)
     }
     routing {
+        get("/") {
+            call.respondText("{}", ContentType.Application.Json)
+        }
         get("/api/health") {
             call.respond(HealthResponse(status = "ok", service = SiteText.serviceName))
         }
