@@ -50,7 +50,7 @@ fun ImprintPage() {
                 SpanText("Niels Falk")
                 SpanText("Heidefalterweg 10")
                 SpanText("12683 Berlin")
-                SpanText("Deutschland")
+                SpanText("Germany")
                 Link(
                     path = "mailto:${SiteText.contactEmail}",
                     text = SiteText.contactEmail,
@@ -61,11 +61,12 @@ fun ImprintPage() {
                     text = "+49 1577 7755957",
                     modifier = Modifier.color(Theme.neonGreen),
                 )
-                SpanText("USt.IDNr.: DE290833696")
+                SpanText("VAT ID: DE290833696")
             }
 
             SpanText(
-                "Inhaltlich Verantwortlicher gemäß § 10 Absatz 3 MDStV: Niels Falk (Anschrift wie oben)",
+                "Person responsible for the content under § 10 paragraph 3 MDStV (State Treaty on Media Services): " +
+                    "Niels Falk (address as above)",
                 modifier = Modifier.color(Theme.muted).lineHeight(1.6),
             )
 
@@ -80,9 +81,8 @@ fun ImprintPage() {
             )
 
             SpanText(
-                "Haftungshinweis: Trotz sorgfältiger inhaltlicher Kontrolle übernehmen wir keine Haftung " +
-                    "für die Inhalte externer Links. Für den Inhalt der verlinkten Seiten sind ausschließlich " +
-                    "deren Betreiber verantwortlich.",
+                "Liability notice: Despite careful control of the content, we accept no liability for the content " +
+                    "of external links. The operators of the linked pages are solely responsible for their content.",
                 modifier = Modifier.color(Theme.muted).lineHeight(1.6),
             )
         }

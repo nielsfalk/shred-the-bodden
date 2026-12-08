@@ -72,7 +72,9 @@ pages on mobile and desktop, in this order: Gallery, Order, Imprint.
 
 ### Imprint (`/imprint`)
 
-- Contains the legal notice (Impressum) with the operator details.
+- Contains the legal notice with the operator details.
+- Is written entirely in English, including the note on who is responsible for
+  the content and the liability note for external links.
 - Contains a section on the AI-generated images.
 
 ## Images
