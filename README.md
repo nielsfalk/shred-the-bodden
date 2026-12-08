@@ -5,7 +5,7 @@ dark, responsive landing page with a photo gallery and an imprint.
 
 ## Status
 
-T01 to T05 and T07 to T09 are complete: the repository, gallery images, image
+T01 to T05, T07 to T09 and T11 are complete: the repository, gallery images, image
 build script, Gradle multi-module scaffold, tests, git hooks, the first three
 pages and the GitHub Pages deployment workflow are in place. The gallery shows Finder-tagged "Green" designs first,
 then the newest designs, and opens every image in a full-size viewer that can
@@ -35,10 +35,15 @@ pages on mobile and desktop, in this order: Gallery, Order, Imprint.
   `client/src/jsMain/resources/public/images/full/logo-52-grunge-schwarz-silver-popping_bearbeitet.png`
   as the hero image, scaled to fit the viewport.
 - Adds a short tagline and links to the gallery and the imprint.
+- States above the hero image that it was generated with artificial
+  intelligence.
 
 ### Gallery (`/gallery`)
 
 - Shows every image as a responsive grid of thumbnails.
+- States directly under the heading that all designs were generated with
+  artificial intelligence. The full-size view repeats the notice under the
+  image. Article 50 of the EU AI Act asks for such a notice.
 - Reads the generated `/images.json` manifest at runtime.
 - Uses the default order from `/images/gallery-order.json`: images tagged
   **Green** in Finder first, then the rest newest first. The order is curated,
@@ -63,6 +68,7 @@ pages on mobile and desktop, in this order: Gallery, Order, Imprint.
 ### Imprint (`/imprint`)
 
 - Contains the legal notice (Impressum) with the operator details.
+- Contains a section on the AI-generated images.
 
 ## Images
 
@@ -207,3 +213,4 @@ The static site is published to GitHub Pages by the workflow in
   - Tag the originals in Finder first, because the tags decide the gallery order.
   - Run `kotlin images/build-images.kts` and check that it reports no failures.
   - Commit the regenerated files in `client/src/jsMain/resources/public/images/`, including `gallery-order.json`. Pushing publishes them through the deployment workflow.
+- [x] T11 label the images as generated with artificial intelligence, as Article 50 of the EU AI Act asks
