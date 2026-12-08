@@ -26,8 +26,7 @@ fun Application.module() {
         // Allow the Kobweb dev server (and any static host in production) to call
         // this API from the browser. TODO: restrict to specific origins in production.
         anyHost()
-        // The client POSTs JSON (Content-Type: application/json), a non-simple content
-        // type that triggers a CORS preflight; allow it so the preflight doesn't 403.
+        // Allow JSON request bodies for future API calls (for example voting).
         allowHeader(HttpHeaders.ContentType)
     }
     routing {
