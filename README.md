@@ -203,3 +203,7 @@ The static site is published to GitHub Pages by the workflow in
 - [x] T08 add an order page behind the gallery in the navigation, explaining how to download, edit, send and print a design
 - [x] T09 prepare the GitHub Pages deployment: workflow, base path and a static export
   - The site is published at <https://nielsfalk.github.io/shred-the-bodden/>
+- [ ] T10 update the generated images after every change in `images/original/`; this task repeats and stays open
+  - Tag the originals in Finder first, because the tags decide the gallery order.
+  - Run `kotlin images/build-images.kts` and check that it reports no failures.
+  - Commit the regenerated files in `client/src/jsMain/resources/public/images/`, including `gallery-order.json`. Pushing publishes them through the deployment workflow.
