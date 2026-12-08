@@ -52,6 +52,7 @@ fun SiteHeader() {
         }
         Row(modifier = Modifier.gap(1.25.cssRem)) {
             Link("/gallery", modifier = navLinkModifier) { SpanText("Gallery") }
+            Link("/order", modifier = navLinkModifier) { SpanText("Order") }
             Link("/imprint", modifier = navLinkModifier) { SpanText("Imprint") }
         }
     }
