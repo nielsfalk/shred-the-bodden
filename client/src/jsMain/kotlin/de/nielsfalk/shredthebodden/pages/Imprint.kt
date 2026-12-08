@@ -70,6 +70,16 @@ fun ImprintPage() {
             )
 
             SpanText(
+                "AI-generated images",
+                modifier = Modifier.fontSize(1.25.cssRem).fontWeight(700),
+            )
+            SpanText(
+                "All images and designs shown on this website were generated with artificial intelligence. " +
+                    "Notice under Article 50 of Regulation (EU) 2024/1689 (AI Act).",
+                modifier = Modifier.lineHeight(1.6),
+            )
+
+            SpanText(
                 "Haftungshinweis: Trotz sorgfältiger inhaltlicher Kontrolle übernehmen wir keine Haftung " +
                     "für die Inhalte externer Links. Für den Inhalt der verlinkten Seiten sind ausschließlich " +
                     "deren Betreiber verantwortlich.",

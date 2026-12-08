@@ -31,6 +31,8 @@ import com.varabyte.kobweb.silk.components.graphics.Image
 import com.varabyte.kobweb.silk.components.graphics.ImageLoading
 import com.varabyte.kobweb.silk.components.navigation.Link
 import com.varabyte.kobweb.silk.components.text.SpanText
+import de.nielsfalk.shredthebodden.components.AiGeneratedNote
+import de.nielsfalk.shredthebodden.shared.SiteText
 import de.nielsfalk.shredthebodden.ui.Theme
 import org.jetbrains.compose.web.css.FlexWrap
 import org.jetbrains.compose.web.css.LineStyle
@@ -47,16 +49,22 @@ fun IndexPage() {
         modifier = Modifier.fillMaxWidth().padding(3.cssRem, 2.cssRem).gap(2.cssRem),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(
-            src = HERO_IMAGE,
-            description = "Shred the Bodden mermaid kiteboarder in neon green and magenta",
-            modifier = Modifier
-                .width(100.percent)
-                .maxWidth(620.px)
-                .borderRadius(1.5.cssRem)
-                .boxShadow(0.px, 0.px, 40.px, 0.px, Theme.neonMagenta.copyf(alpha = 0.25f)),
-            loading = ImageLoading.Eager,
-        )
+        Column(
+            modifier = Modifier.width(100.percent).maxWidth(620.px).gap(0.75.cssRem),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // The notice stands above the hero image, so it is visible without scrolling.
+            AiGeneratedNote(SiteText.aiSingleImage)
+            Image(
+                src = HERO_IMAGE,
+                description = "Shred the Bodden mermaid kiteboarder in neon green and magenta",
+                modifier = Modifier
+                    .width(100.percent)
+                    .borderRadius(1.5.cssRem)
+                    .boxShadow(0.px, 0.px, 40.px, 0.px, Theme.neonMagenta.copyf(alpha = 0.25f)),
+                loading = ImageLoading.Eager,
+            )
+        }
         Column(
             modifier = Modifier.maxWidth(720.px).gap(1.25.cssRem),
             horizontalAlignment = Alignment.CenterHorizontally,

@@ -55,7 +55,9 @@ import de.nielsfalk.shredthebodden.gallery.ImageManifest
 import de.nielsfalk.shredthebodden.gallery.imageDescription
 import de.nielsfalk.shredthebodden.gallery.nextImageIndex
 import de.nielsfalk.shredthebodden.gallery.orderedGalleryImages
+import de.nielsfalk.shredthebodden.components.AiGeneratedNote
 import de.nielsfalk.shredthebodden.gallery.previousImageIndex
+import de.nielsfalk.shredthebodden.shared.SiteText
 import de.nielsfalk.shredthebodden.ui.Theme
 import kotlinx.browser.document
 import kotlinx.browser.window
@@ -146,6 +148,7 @@ fun GalleryPage() {
                 "Green-tagged favourites first, then the newest designs. Click a thumbnail to view it full size.",
                 modifier = Modifier.color(Theme.muted).fontSize(1.05.cssRem),
             )
+            AiGeneratedNote(SiteText.aiGallery)
         }
         when {
             loading -> SpanText("Loading gallery…", modifier = Modifier.color(Theme.muted))
@@ -259,6 +262,7 @@ private fun FullSizeViewer(
                     .onClick { it.stopPropagation() },
                 loading = ImageLoading.Eager,
             )
+            AiGeneratedNote(SiteText.aiSingleImage)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

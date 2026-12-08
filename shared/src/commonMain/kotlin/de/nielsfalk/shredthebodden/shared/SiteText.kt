@@ -10,4 +10,9 @@ object SiteText {
 
     /** Address for questions and for the merch order instructions. */
     const val contactEmail = "shredthebodden@nielsfalk.de"
+
+    /** Notices that the images were generated with artificial intelligence. */
+    const val aiImages = "All designs on this website were generated with artificial intelligence."
+    const val aiGallery = "All designs in this gallery were generated with artificial intelligence."
+    const val aiSingleImage = "Generated with artificial intelligence"
 }
