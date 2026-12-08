@@ -5,12 +5,14 @@ dark, responsive landing page with a photo gallery and an imprint.
 
 ## Status
 
-T01 to T05 and T07 are complete: the repository, gallery images, image build
-script, Gradle multi-module scaffold, tests, git hooks, and the first three pages
-are in place. The gallery shows Finder-tagged "Green" designs first, then the
-newest designs, and opens every image in a full-size viewer. Transparent
-originals keep their transparency. The voting server (T05) stores a vote count
-per image in PostgreSQL; the gallery gets voting and vote-based sorting in T06.
+T01 to T05, T07 and T08 are complete: the repository, gallery images, image
+build script, Gradle multi-module scaffold, tests, git hooks, and the first
+three pages are in place. The gallery shows Finder-tagged "Green" designs first,
+then the newest designs, and opens every image in a full-size viewer that can
+download it. Transparent originals keep their transparency. The order page
+explains how to order merch with a design. The voting server (T05) stores a vote
+count per image in PostgreSQL; the gallery gets voting and vote-based sorting in
+T06.
 
 ## Tech stack
 
@@ -25,7 +27,7 @@ per image in PostgreSQL; the gallery gets voting and vote-based sorting in T06.
 ## Pages
 
 The site is dark with neon green and magenta accents. A shared header links the
-pages on mobile and desktop.
+pages on mobile and desktop, in this order: Gallery, Order, Imprint.
 
 ### Landing (`/`)
 
@@ -43,11 +45,20 @@ pages on mobile and desktop.
   so there is no sort toggle, and the tag is not shown in the gallery.
 - Clicking a thumbnail opens the full-size image in an overlay:
   - `Previous` and `Next` wrap around the gallery.
+  - `Download` saves the full-size image under its own file name.
   - `Back` or `Escape` closes the viewer.
   - `ArrowLeft` and `ArrowRight` navigate while it is open.
   - The page behind the overlay does not scroll.
 - Voting and vote-based sorting come with T06. The voting server they call is
   in place (T05); see [Voting server](#voting-server).
+
+### Order (`/order`)
+
+- Explains in four steps how to order merch with a design: download it from the
+  gallery, edit the image, send it to `shredthebodden@nielsfalk.de` and order
+  with a print-on-demand service such as Spreadshirt.
+- Links to the gallery and to the email address, which is the same address the
+  imprint shows. Nothing is promised about what happens after an image is sent.
 
 ### Imprint (`/imprint`)
 
@@ -159,4 +170,5 @@ Git commit rules are in [agents.md](agents.md).
 - [x] T05 implement the voting server: store a vote count per image in PostgreSQL and raise it on every vote, with `POST /votes/{filename}` and `GET /votes`, reachable only from github.io or localhost
 - [ ] T06 implement voting and vote-based sorting in the client; call the server only when a visitor votes or sorts by votes
 - [x] T07 keep transparency with build-images.kts: transparent originals become png instead of being flattened onto black
-- [ ] T08 deploy the page
+- [x] T08 add an order page behind the gallery in the navigation, explaining how to download, edit, send and print a design
+- [ ] T09 deploy the page
