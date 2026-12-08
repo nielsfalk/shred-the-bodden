@@ -5,12 +5,12 @@ dark, responsive landing page with a photo gallery and an imprint.
 
 ## Status
 
-T01 to T04 are complete: the repository, gallery images, image build script,
-Gradle multi-module scaffold, tests, git hooks, and the first three pages are in
-place. The gallery shows Finder-tagged "Green" designs first, then the newest
-designs, and opens every image in a full-size viewer. The voting server (T05)
-stores votes in PostgreSQL; the gallery gets voting and vote-based sorting in
-T06.
+T01 to T05 and T07 are complete: the repository, gallery images, image build
+script, Gradle multi-module scaffold, tests, git hooks, and the first three pages
+are in place. The gallery shows Finder-tagged "Green" designs first, then the
+newest designs, and opens every image in a full-size viewer. Transparent
+originals keep their transparency. The voting server (T05) stores votes in
+PostgreSQL; the gallery gets voting and vote-based sorting in T06.
 
 ## Tech stack
 
@@ -30,7 +30,7 @@ pages on mobile and desktop.
 ### Landing (`/`)
 
 - Shows
-  `client/src/jsMain/resources/public/images/jpg/logo-52-grunge-schwarz-silver-popping_bearbeitet.jpg`
+  `client/src/jsMain/resources/public/images/full/logo-52-grunge-schwarz-silver-popping_bearbeitet.png`
   as the hero image, scaled to fit the viewport.
 - Adds a short tagline and links to the gallery and the imprint.
 
@@ -60,15 +60,18 @@ The image pipeline is `images/build-images.kts`:
 | Folder                                                    | Contents                              | Committed |
 | --------------------------------------------------------- | ------------------------------------- | --------- |
 | `images/original/`                                        | Source images; kept locally           | No        |
-| `client/src/jsMain/resources/public/images/thumbnail/`    | 336x180 thumbnails with black padding | Yes       |
-| `client/src/jsMain/resources/public/images/jpg/`          | Full-size images, max 1920x1080       | Yes       |
+| `client/src/jsMain/resources/public/images/thumbnail/`    | 336x180 thumbnails with padding       | Yes       |
+| `client/src/jsMain/resources/public/images/full/`          | Full-size images, max 1920x1080       | Yes       |
 | `client/build/generated/image-manifest/public/images.json` | Gallery manifest, generated at build  | No        |
 | `client/src/jsMain/resources/public/images/gallery-order.json` | Default gallery order as a JSON list | Yes       |
 
 - Regenerate derived images with `kotlin images/build-images.kts`.
 - Set `OUTPUT_DIR` to write the derived images somewhere else.
-- The script trims black borders, flattens transparency onto black, and never
-  upscales the full-size images.
+- The script trims black or transparent borders and never upscales the
+  full-size images.
+- Transparency is kept. An original with transparent pixels becomes a `.png`
+  with transparent padding; every other original becomes a `.jpg` with black
+  padding. JPEG cannot store transparency, so only transparent originals are png.
 - Outputs inherit the source image's file creation and modification time.
 - Outputs inherit the source image's macOS Finder tags. Tag a source image
   "Green" to feature it at the top of the gallery.
@@ -83,8 +86,8 @@ The image pipeline is `images/build-images.kts`:
   curated order.
 - The Gradle task `generateImageManifest` turns the paths into `images.json`,
   which Kobweb serves from the site root.
-- Each source image produces one `.jpg` with the same base name in
-  `thumbnail/` and `jpg/`.
+- Each source image produces one file with the same base name in `thumbnail/`
+  and `full/`. Both have the same file extension, `.jpg` or `.png`.
 
 ## Voting server
 
@@ -98,9 +101,9 @@ and HikariCP. The client does not call it yet; that is T06.
 | `POST /votes/{filename}` | Saves one vote for the image. The body may be `{}` or empty. Answers `201 Created`. |
 | `GET /votes`             | JSON array of the voted file names, the most votes first, ties by file name.        |
 
-- `{filename}` is the gallery image's jpg file name, such as `147_highlife.jpg`.
-  Letters, digits, `_`, `-` and the `.jpg` ending are accepted. Anything else
-  answers `400` and saves nothing.
+- `{filename}` is the gallery image's file name, such as `147_highlife.jpg` or
+  `shred-the-bodden-original.png`. Letters, digits, `_`, `-` and a `.jpg` or
+  `.png` ending are accepted. Anything else answers `400` and saves nothing.
 - Anyone can vote for an image any number of times.
 - Only requests from `localhost`, `127.0.0.1` or a `*.github.io` page are
   served, on any port and over `http` or `https`. Every other request answers
@@ -153,4 +156,5 @@ Git commit rules are in [agents.md](agents.md).
 - [x] T04 implement the gallery (thumbnail mode, green-tagged first then date sorting, full-size navigation)
 - [x] T05 implement the voting server: store votes in PostgreSQL with `POST /votes/{filename}` and `GET /votes`, reachable only from github.io or localhost
 - [ ] T06 implement voting and vote-based sorting in the client; call the server only when a visitor votes or sorts by votes
-- [ ] T07 deploy the page
+- [x] T07 keep transparency with build-images.kts: transparent originals become png instead of being flattened onto black
+- [ ] T08 deploy the page
