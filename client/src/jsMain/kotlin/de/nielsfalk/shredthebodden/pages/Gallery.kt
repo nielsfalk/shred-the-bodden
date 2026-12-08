@@ -145,7 +145,7 @@ fun GalleryPage() {
                 modifier = Modifier.fontSize(2.5.cssRem).fontWeight(800).color(Theme.neonGreen),
             )
             SpanText(
-                "Green-tagged favourites first, then the newest designs. Click a thumbnail to view it full size.",
+                "Click a thumbnail to view it full size.",
                 modifier = Modifier.color(Theme.muted).fontSize(1.05.cssRem),
             )
             AiGeneratedNote(SiteText.aiGallery)
