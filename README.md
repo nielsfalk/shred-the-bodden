@@ -202,3 +202,4 @@ The static site is published to GitHub Pages by the workflow in
 - [x] T07 keep transparency with build-images.kts: transparent originals become png instead of being flattened onto black
 - [x] T08 add an order page behind the gallery in the navigation, explaining how to download, edit, send and print a design
 - [x] T09 prepare the GitHub Pages deployment: workflow, base path and a static export
+  - The site is published at <https://nielsfalk.github.io/shred-the-bodden/>
