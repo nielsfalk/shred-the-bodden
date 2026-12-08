@@ -42,14 +42,15 @@ class VotesEndpointTest : FreeSpec({
         }
     }
 
-    "a vote names the image by its jpg file name" - {
-        @Data("filename"           , "status") FilenameCase {
-              "149_phonk"          ǀ 400
-              "149_phonk.png"      ǀ 400
-              "149_phonk.JPG"      ǀ 400
-              "149 phonk.jpg"      ǀ 400
-              "..%2F149_phonk.jpg" ǀ 400
-              "149_phonk.jpg"      ǀ 201
+    "a vote names the image by its jpg or png file name" - {
+        @Data("filename"                      , "status") FilenameCase {
+              "149_phonk"                     ǀ 400
+              "149_phonk.webp"                ǀ 400
+              "149_phonk.JPG"                 ǀ 400
+              "149 phonk.jpg"                 ǀ 400
+              "..%2F149_phonk.jpg"            ǀ 400
+              "149_phonk.jpg"                 ǀ 201
+              "shred-the-bodden-original.png" ǀ 201
         }.each {
             "POST /votes/$filename" {
                 testApplication {
@@ -91,7 +92,7 @@ class VotesEndpointTest : FreeSpec({
             val response = client.post("/votes/149_phonk") { header(HttpHeaders.Origin, "http://localhost:8082") }
 
             assert(response.contentType()?.withoutParameters() == ContentType.Application.Json)
-            assert(response.bodyAsText().contains(".jpg") == true)
+            assert(response.bodyAsText().contains(".png") == true)
         }
     }
 

@@ -22,8 +22,11 @@ import kotlinx.serialization.json.Json
 private val log = KtorSimpleLogger("shred-the-bodden")
 private val json = Json
 
-/** A vote names a gallery image by its jpg file name, for example `147_highlife.jpg`. */
-private val voteFilename = Regex("^[A-Za-z0-9_-]{1,200}\\.jpg$")
+/**
+ * A vote names a gallery image by its file name, for example `147_highlife.jpg`
+ * or `shred-the-bodden-original.png`.
+ */
+private val voteFilename = Regex("^[A-Za-z0-9_-]{1,200}\\.(jpg|png)$")
 
 fun main() {
     embeddedServer(CIO, port = 8080) {
@@ -73,7 +76,7 @@ fun Application.module(votes: VoteDatabase? = databaseFromEnvironment()) {
             val filename = call.parameters["filename"]
             if (filename == null || !voteFilename.matches(filename)) {
                 call.respondJson(
-                    """{"error":"The file name must be a gallery image name ending in .jpg, using letters, digits, _ and -."}""",
+                    """{"error":"The file name must be a gallery image name ending in .jpg or .png, using letters, digits, _ and -."}""",
                     HttpStatusCode.BadRequest,
                 )
                 return@post

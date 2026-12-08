@@ -12,7 +12,7 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
-/** One vote for one gallery image, named by its jpg file name. */
+/** One vote for one gallery image, named by its file name. */
 object Votes : Table("votes") {
     val id = long("id").autoIncrement()
     val filename = varchar("filename", 255)
