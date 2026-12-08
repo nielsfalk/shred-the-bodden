@@ -1,5 +1,8 @@
 site:
   title: "Shred the Bodden"
+  # GitHub Pages serves a project site under /<repository name>/. Keep this in
+  # sync with the repository name; remove it when the site lives at the root.
+  basePath: "shred-the-bodden"
 
 server:
   files:

@@ -279,7 +279,7 @@ private fun FullSizeViewer(
 /** Saves the image at [path] under its own file name. */
 private fun downloadImage(path: String) {
     val link = document.createElement("a") as HTMLAnchorElement
-    link.href = path
+    link.href = BasePath.prependTo(path)
     link.download = path.substringAfterLast('/')
     link.click()
 }
