@@ -5,9 +5,9 @@ dark, responsive landing page with a photo gallery and an imprint.
 
 ## Status
 
-T01 and T02 are complete: the repository, gallery images, image build script,
-Gradle multi-module scaffold, placeholder page, health endpoint, tests, and git
-hooks are in place. The landing page is planned in T03.
+T01 to T03 are complete: the repository, gallery images, image build script,
+Gradle multi-module scaffold, tests, git hooks, and the first three pages are in
+place. T04 adds gallery sorting and full-size navigation.
 
 ## Tech stack
 
@@ -19,50 +19,47 @@ hooks are in place. The landing page is planned in T03.
 - **Git hooks:** `scripts/git-hooks`, installed with `./gradlew installHooks`
 - **Database:** PostgreSQL via Exposed will be added with voting (T05)
 
-## Page
+## Pages
 
-The page is dark, good-looking, and works on mobile and desktop.
+The site is dark with neon green and magenta accents. A shared header links the
+pages on mobile and desktop.
 
-### Landing
+### Landing (`/`)
 
-- Shows `images/jpg/logo-52-grunge-schwarz-silver-popping_bearbeitet.jpg` as the
-  hero image, scaled to fit the viewport.
-- Links to the gallery and the imprint.
+- Shows
+  `client/src/jsMain/resources/public/images/jpg/logo-52-grunge-schwarz-silver-popping_bearbeitet.jpg`
+  as the hero image, scaled to fit the viewport.
+- Adds a short tagline and links to the gallery and the imprint.
 
-### Gallery
+### Gallery (`/gallery`)
 
-- Starts in thumbnail mode.
-- Can be sorted by date descending or by most 👍 votes.
-- Clicking a thumbnail opens the full-size image, scaled to fit the screen.
-- Full-size mode supports previous, next, and back navigation.
-- Each image has a vote button.
-- `localStorage` records votes so a device can vote for an image only once.
+- Shows every image as a responsive grid of thumbnails.
+- Reads the generated `/images.json` manifest at runtime.
+- Sorting, the full-size view, and voting come in T04 and T05.
 
-Voting is deferred for now. Until it is scheduled, only date-descending sorting
-is in scope; vote sorting and the vote button follow later.
+### Imprint (`/imprint`)
 
-### Imprint
-
-- Contains the legal notice (Impressum).
-- The operator details still need to be added.
+- Contains the legal notice (Impressum) with the operator details.
 
 ## Images
 
 The image pipeline is `images/build-images.kts`:
 
-| Folder              | Contents                              | Committed |
-| ------------------- | ------------------------------------- | --------- |
-| `images/original/`  | Source images; kept locally           | No        |
-| `images/thumbnail/` | 336x180 thumbnails with black padding | Yes       |
-| `images/jpg/`       | Full-size images, max 1920x1080       | Yes       |
+| Folder                                                    | Contents                              | Committed |
+| --------------------------------------------------------- | ------------------------------------- | --------- |
+| `images/original/`                                        | Source images; kept locally           | No        |
+| `client/src/jsMain/resources/public/images/thumbnail/`    | 336x180 thumbnails with black padding | Yes       |
+| `client/src/jsMain/resources/public/images/jpg/`          | Full-size images, max 1920x1080       | Yes       |
+| `client/build/generated/image-manifest/public/images.json` | Gallery manifest, generated at build  | No        |
 
 - Regenerate derived images with `kotlin images/build-images.kts`.
+- Set `OUTPUT_DIR` to write the derived images somewhere else.
 - The script trims black borders, flattens transparency onto black, and never
   upscales the full-size images.
 - Outputs inherit the source image's file modification time, which is the date
   used for "newest first" sorting.
-- The gallery needs those dates at runtime, so the build should emit a small
-  image manifest instead of relying on HTTP headers.
+- The Gradle task `generateImageManifest` turns those dates and paths into
+  `images.json`, which Kobweb serves from the site root.
 - Each source image produces one `.jpg` with the same base name in
   `thumbnail/` and `jpg/`.
 
@@ -81,7 +78,8 @@ Build and run:
 cd client && kobweb run
 ```
 
-The server exposes `GET http://localhost:8080/api/health`.
+The client runs at `http://localhost:8081`; the server exposes
+`GET http://localhost:8080/api/health`.
 
 Install the Git hooks once per clone:
 
@@ -95,7 +93,7 @@ Git commit rules are in [agents.md](agents.md).
 
 - [x] T01 create git repository with readme, agents.md, build-images.kts, thumbnails and jpg
 - [x] T02 set up the project from pwaTemplate with its Gradle configuration and stack
-- [ ] T03 implement the landing page with hero, gallery, and imprint
+- [x] T03 implement the landing page with hero, gallery, and imprint
 - [ ] T04 implement the gallery (thumbnail mode, date sorting, full-size navigation)
 - [ ] T05 implement voting, vote-based sorting, and PostgreSQL persistence
 - [ ] T06 deploy the page
