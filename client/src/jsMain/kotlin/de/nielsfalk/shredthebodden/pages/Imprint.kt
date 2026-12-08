@@ -18,6 +18,7 @@ import com.varabyte.kobweb.compose.ui.modifiers.padding
 import com.varabyte.kobweb.core.Page
 import com.varabyte.kobweb.silk.components.navigation.Link
 import com.varabyte.kobweb.silk.components.text.SpanText
+import de.nielsfalk.shredthebodden.shared.SiteText
 import de.nielsfalk.shredthebodden.ui.Theme
 import org.jetbrains.compose.web.css.LineStyle
 import org.jetbrains.compose.web.css.cssRem
@@ -51,8 +52,8 @@ fun ImprintPage() {
                 SpanText("12683 Berlin")
                 SpanText("Deutschland")
                 Link(
-                    path = "mailto:niels@nielsfalk.de",
-                    text = "niels@nielsfalk.de",
+                    path = "mailto:${SiteText.contactEmail}",
+                    text = SiteText.contactEmail,
                     modifier = Modifier.color(Theme.neonGreen),
                 )
                 Link(
