@@ -27,8 +27,13 @@ dependencies {
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.ktor.server.cors)
+    implementation(libs.exposed.core)
+    implementation(libs.exposed.jdbc)
+    implementation(libs.hikaricp)
+    implementation(libs.postgresql.driver)
 
     testImplementation(libs.kotest.runner.junit5)
+    testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.ktor.server.test.host)
 }
 
