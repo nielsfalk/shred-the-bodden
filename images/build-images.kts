@@ -7,9 +7,13 @@
 //                 max 1920x1080, aspect kept, never upscaled
 //
 // Transparent pixels are flattened onto black in every output. Each output
-// gets the original's creation and modification time. Files in thumbnail/ and
-// jpg/ that have no matching file in original/ are deleted, so the folders
-// always mirror the originals.
+// gets the original's creation and modification time and the original's macOS
+// Finder tags. Files in thumbnail/ and jpg/ that have no matching file in
+// original/ are deleted, so the folders always mirror the originals.
+//
+// The script also writes images/gallery-order.json: the default gallery order,
+// with Finder-tagged "Green" images first, then the rest by creation date
+// (newest first). The client reads that file instead of sorting on its own.
 //
 // Run with: kotlin shred-the-bodden/images/build-images.kts
 // Override the source folder with: IMAGES_DIR=/path/to/images kotlin build-images.kts
@@ -40,6 +44,14 @@ val jpegQuality = 0.9f
 val blackThreshold = 24
 val alphaThreshold = 16
 val imageExtensions = setOf("png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff")
+val finderTagsAttribute = "com.apple.metadata:_kMDItemUserTags"
+val xattrCommand = "/usr/bin/xattr"
+val supportsFinderTags =
+    System.getProperty("os.name").startsWith("Mac", ignoreCase = true) && File(xattrCommand).canExecute()
+val orderFileName = "gallery-order.json"
+
+/** One generated image, used to write the default gallery order. */
+data class GalleryEntry(val name: String, val green: Boolean, val created: Long)
 
 fun main() {
     val imagesDir = resolveImagesDir()
@@ -71,6 +83,7 @@ fun main() {
 
     var written = 0
     var failures = 0
+    val entries = mutableListOf<GalleryEntry>()
 
     originals.forEachIndexed { index, file ->
         val name = outputName(file)
@@ -92,6 +105,19 @@ fun main() {
             applyTimestamps(File(thumbnailDir, name), sourceAttributes)
             applyTimestamps(File(jpgDir, name), sourceAttributes)
 
+            val finderTags = readFinderTags(file)
+            applyFinderTags(File(thumbnailDir, name), finderTags)
+            applyFinderTags(File(jpgDir, name), finderTags)
+
+            val created = sourceAttributes.creationTime().toMillis()
+                .takeIf { it > 0 }
+                ?: sourceAttributes.lastModifiedTime().toMillis()
+            entries += GalleryEntry(
+                name = file.nameWithoutExtension,
+                green = hasGreenTag(finderTags),
+                created = created,
+            )
+
             written++
             println(
                 "$prefix  ok " +
@@ -105,12 +131,15 @@ fun main() {
     }
 
     val deleted = listOf(thumbnailDir, jpgDir).sumOf { dir -> deleteStale(dir, expectedNames) }
+    val orderFile = File(outputDir, orderFileName)
+    writeGalleryOrder(orderFile, entries)
 
     println()
     println(
         "Done: $written/${originals.size} originals processed, " +
             "$deleted stale file(s) deleted, $failures failure(s).",
     )
+    println("Order: ${entries.count { it.green }} green first, then newest by creation date -> $orderFile")
     if (failures > 0) exitProcess(1)
 }
 
@@ -297,6 +326,64 @@ fun applyTimestamps(target: File, source: BasicFileAttributes) {
         // Creation time is not settable on every file system; modification time still matches.
     }
 }
+
+/** Reads the raw Finder tag property list so it can be copied byte for byte. */
+fun readFinderTags(source: File): ByteArray? {
+    if (!supportsFinderTags) return null
+    val hex = runCommand(xattrCommand, "-px", finderTagsAttribute, source.path) ?: return null
+    return hex.filterNot { it.isWhitespace() }.hexToBytesOrNull()
+}
+
+/** Copies Finder tags to [target]; removes them when the source has none. */
+fun applyFinderTags(target: File, tags: ByteArray?) {
+    if (!supportsFinderTags) return
+    if (tags == null) {
+        runCommand(xattrCommand, "-d", finderTagsAttribute, target.path)
+    } else {
+        val result = runCommand(xattrCommand, "-wx", finderTagsAttribute, tags.toHex(), target.path)
+        if (result == null) System.err.println("warning: could not apply Finder tags to ${target.name}")
+    }
+}
+
+fun runCommand(vararg command: String): String? {
+    val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+    val output = process.inputStream.bufferedReader().readText()
+    return if (process.waitFor() == 0) output else null
+}
+
+fun String.hexToBytesOrNull(): ByteArray? {
+    if (length % 2 != 0) return null
+    val bytes = ByteArray(length / 2)
+    for (index in bytes.indices) {
+        val value = substring(index * 2, index * 2 + 2).toIntOrNull(16) ?: return null
+        bytes[index] = value.toByte()
+    }
+    return bytes
+}
+
+fun ByteArray.toHex(): String = joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+
+/** True when the Finder tag property list contains a tag named "Green". */
+fun hasGreenTag(tags: ByteArray?): Boolean =
+    tags != null && tags.toString(Charsets.ISO_8859_1).contains("Green\n")
+
+/** Writes the default order: green-tagged first, then newest by creation date. */
+fun writeGalleryOrder(target: File, entries: List<GalleryEntry>) {
+    val ordered = entries.sortedWith(
+        compareByDescending<GalleryEntry> { it.green }
+            .thenByDescending { it.created }
+            .thenBy { it.name },
+    )
+    val json = if (ordered.isEmpty()) {
+        "[]\n"
+    } else {
+        ordered.joinToString(",\n", prefix = "[\n", postfix = "\n]\n") { "  \"${it.name.escapeJson()}\"" }
+    }
+    target.parentFile.mkdirs()
+    target.writeText(json)
+}
+
+fun String.escapeJson(): String = replace("\\", "\\\\").replace("\"", "\\\"")
 
 /** Deletes files in [dir] whose name is not expected. Hidden files (.DS_Store) are kept. */
 fun deleteStale(dir: File, expectedNames: Set<String>): Int {
