@@ -1,5 +1,8 @@
 # Builds the site and publishes it to GitHub Pages.
 #
+# GitHub Pages must be switched on once in the repository settings:
+# Settings > Pages > Source: GitHub Actions.
+#
 # GitHub Pages can only serve static files, so the voting server (server/) is
 # not deployed by this workflow; see "Deployment" in README.md.
 name: Deploy to GitHub Pages
@@ -63,7 +66,7 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ steps.browser-cache-id.outputs.value }}
 
       - name: Download the Kobweb CLI
-        uses: robinraju/release-downloader@v1.10
+        uses: robinraju/release-downloader@v1.13
         with:
           repository: varabyte/kobweb-cli
           tag: v${{ env.KOBWEB_CLI_VERSION }}
@@ -76,11 +79,8 @@ jobs:
         working-directory: client
         run: ../kobweb-${KOBWEB_CLI_VERSION}/bin/kobweb export --notty --layout static
 
-      - name: Prepare GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
+      # The workflow's token is not allowed to switch GitHub Pages on. Enable it
+      # once by hand: Settings > Pages > Source: GitHub Actions.
       - name: Package the site
         uses: actions/upload-pages-artifact@v5
         with:

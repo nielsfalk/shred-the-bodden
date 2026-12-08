@@ -168,6 +168,10 @@ Git commit rules are in [agents.md](agents.md).
 The static site is published to GitHub Pages by the workflow in
 `.github/workflows/deploy-pages.yml`.
 
+- **Switch it on once:** the workflow cannot switch on GitHub Pages itself,
+  because GitHub does not allow that with the workflow's own token. In the
+  repository, open *Settings → Pages* and set *Source* to *GitHub Actions*.
+  Until then, every run fails.
 - **What it does:** on every push to `main`, and whenever it is started by
   hand, the workflow runs `./gradlew build` (which includes the tests), exports
   the site with `kobweb export --layout static` into `client/.kobweb/site` and
