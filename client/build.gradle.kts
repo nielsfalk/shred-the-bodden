@@ -33,7 +33,7 @@ dataTableScanner {
 }
 
 // The gallery reads this manifest at runtime. Keeping it generated means the
-// image list and the newest-first dates cannot drift from the jpg resources.
+// image list cannot drift from the jpg resources.
 val generateImageManifest by tasks.registering {
     group = "build"
     description = "Generates images.json for the gallery from the jpg resources"
@@ -53,7 +53,7 @@ val generateImageManifest by tasks.registering {
         val entries = files.joinToString(",\n") { file ->
             val name = file.nameWithoutExtension
             val escaped = name.replace("\\", "\\\\").replace("\"", "\\\"")
-            """    {"name":"$escaped","date":${file.lastModified()},"thumbnail":"/images/thumbnail/$escaped.jpg","jpg":"/images/jpg/$escaped.jpg"}"""
+            """    {"name":"$escaped","thumbnail":"/images/thumbnail/$escaped.jpg","jpg":"/images/jpg/$escaped.jpg"}"""
         }
 
         // "public" because Kobweb serves the contents of public/ from the site root.
