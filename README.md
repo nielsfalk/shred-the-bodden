@@ -5,9 +5,9 @@ dark, responsive landing page with a photo gallery and an imprint.
 
 ## Status
 
-T01 to T05, T07 and T08 are complete: the repository, gallery images, image
-build script, Gradle multi-module scaffold, tests, git hooks, and the first
-three pages are in place. The gallery shows Finder-tagged "Green" designs first,
+T01 to T05 and T07 to T09 are complete: the repository, gallery images, image
+build script, Gradle multi-module scaffold, tests, git hooks, the first three
+pages and the GitHub Pages deployment workflow are in place. The gallery shows Finder-tagged "Green" designs first,
 then the newest designs, and opens every image in a full-size viewer that can
 download it. Transparent originals keep their transparency. The order page
 explains how to order merch with a design. The voting server (T05) stores a vote
@@ -147,7 +147,9 @@ Build and run:
 cd client && kobweb run
 ```
 
-The client runs at `http://localhost:8081`; the server exposes
+The client runs at `http://localhost:8081/shred-the-bodden/`. The path comes
+from the site's base path, which is set for GitHub Pages (see
+[Deployment](#deployment)). The server exposes
 `GET http://localhost:8080/api/health`.
 
 The server tests start a PostgreSQL container through Testcontainers, so running
@@ -161,6 +163,30 @@ Install the Git hooks once per clone:
 
 Git commit rules are in [agents.md](agents.md).
 
+## Deployment
+
+The static site is published to GitHub Pages by the workflow in
+`.github/workflows/deploy-pages.yml`.
+
+- **What it does:** on every push to `main`, and whenever it is started by
+  hand, the workflow runs `./gradlew build` (which includes the tests), exports
+  the site with `kobweb export --layout static` into `client/.kobweb/site` and
+  publishes that folder.
+- **Address:** GitHub Pages serves a project site under `/<repository name>/`.
+  The base path in `client/.kobweb/conf.yaml` is `shred-the-bodden`. Keep it
+  equal to the repository name, or remove it when the site lives at the root
+  of a user site.
+- **Kobweb version:** the workflow fixes the Kobweb CLI in
+  `KOBWEB_CLI_VERSION`. Change it together with the Kobweb version in
+  `gradle/libs.versions.toml`.
+- **Test an export locally:** `kobweb export` refuses to run while a dev server
+  is running, so stop the dev server first. Then run
+  `kobweb export --layout static` in `client/` and look at the result with
+  `kobweb run --env prod --layout static`.
+- **Not deployed by this workflow:** GitHub Pages serves static files only. The
+  voting server needs its own host, so voting does not work on the published
+  site until it runs somewhere.
+
 ## Tasks
 
 - [x] T01 create git repository with readme, agents.md, build-images.kts, thumbnails and jpg
@@ -171,4 +197,4 @@ Git commit rules are in [agents.md](agents.md).
 - [ ] T06 implement voting and vote-based sorting in the client; call the server only when a visitor votes or sorts by votes
 - [x] T07 keep transparency with build-images.kts: transparent originals become png instead of being flattened onto black
 - [x] T08 add an order page behind the gallery in the navigation, explaining how to download, edit, send and print a design
-- [ ] T09 deploy the page
+- [x] T09 prepare the GitHub Pages deployment: workflow, base path and a static export
