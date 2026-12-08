@@ -54,9 +54,9 @@ Co-authored-by: GLM-5.2 <glm-5.2@z.ai>
 - The commit-msg hook rejects commits with duplicate coauthors or where the
   author appears as a coauthor. The pre-push hook rejects pushed commits with
   the same issues.
-- Once T02 adds the Gradle build, install all git hooks with
-  `./gradlew installHooks`. This installs `commit-msg`, `pre-push`, and their
-  shared library from `scripts/git-hooks/` into `.git/hooks/`.
+- Install all git hooks with `./gradlew installHooks`. This installs
+  `commit-msg`, `pre-push`, and their shared library from `scripts/git-hooks/`
+  into `.git/hooks/`.
 
 ## Testing
 
@@ -74,8 +74,7 @@ Co-authored-by: GLM-5.2 <glm-5.2@z.ai>
 - Use data tables whenever test cases have similarity or similar assertions
   would follow each other. Feel free to add descriptions to the case or
   container name.
-- Once T02 is complete, run `./gradlew build` before pushing and keep the suite
-  green.
+- Run `./gradlew build` before pushing and keep the suite green.
 
 ### Test Structure
 
