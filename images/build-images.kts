@@ -1,0 +1,306 @@
+#!/usr/bin/env kotlin
+// Generates derived images for the shred-the-bodden gallery.
+//
+//   original/*  -> thumbnail/*.jpg  336x180, black borders trimmed, aspect kept, black padding
+//   original/*  -> jpg/*.jpg        max 1920x1080, aspect kept, never upscaled
+//
+// Transparent pixels are flattened onto black in every output. Each output
+// gets the original's creation and modification time. Files in thumbnail/ and
+// jpg/ that have no matching file in original/ are deleted, so the folders
+// always mirror the originals.
+//
+// Run with: kotlin shred-the-bodden/images/build-images.kts
+// Override the images folder with: IMAGES_DIR=/path/to/images kotlin build-images.kts
+
+import java.awt.Color
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
+import javax.imageio.IIOImage
+import javax.imageio.ImageIO
+import javax.imageio.ImageWriteParam
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.system.exitProcess
+
+System.setProperty("java.awt.headless", "true")
+
+val thumbWidth = 336
+val thumbHeight = 180
+val maxJpgWidth = 1920
+val maxJpgHeight = 1080
+val jpegQuality = 0.9f
+val blackThreshold = 24
+val alphaThreshold = 16
+val imageExtensions = setOf("png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff")
+
+fun main() {
+    val imagesDir = resolveImagesDir()
+    val originalDir = File(imagesDir, "original")
+    val thumbnailDir = File(imagesDir, "thumbnail").apply { mkdirs() }
+    val jpgDir = File(imagesDir, "jpg").apply { mkdirs() }
+
+    println("Images folder: $imagesDir")
+
+    val originals = originalDir.listFiles { file -> file.isFile && !file.isHidden }
+        ?.sortedBy { it.name.lowercase() }
+        .orEmpty()
+
+    if (originals.isEmpty()) {
+        println("No originals found in $originalDir - nothing to do.")
+        return
+    }
+
+    val collisions = originals.groupBy { outputName(it) }.filterValues { it.size > 1 }
+    if (collisions.isNotEmpty()) {
+        collisions.forEach { (name, files) ->
+            System.err.println("Output name collision for $name: ${files.joinToString { it.name }}")
+        }
+        exitProcess(1)
+    }
+
+    val expectedNames = originals.map { outputName(it) }.toSet()
+
+    var written = 0
+    var failures = 0
+
+    originals.forEachIndexed { index, file ->
+        val name = outputName(file)
+        val prefix = "[${index + 1}/${originals.size}] ${file.name} -> $name"
+        try {
+            if (file.extension.lowercase() !in imageExtensions) {
+                throw IllegalArgumentException("unsupported file type '${file.extension}'")
+            }
+            val source = ImageIO.read(file)
+                ?: throw IllegalArgumentException("no image reader available for this file")
+
+            val thumbnail = createThumbnail(source)
+            writeJpeg(thumbnail, File(thumbnailDir, name))
+
+            val fullSize = createJpg(source)
+            writeJpeg(fullSize, File(jpgDir, name))
+
+            val sourceAttributes = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
+            applyTimestamps(File(thumbnailDir, name), sourceAttributes)
+            applyTimestamps(File(jpgDir, name), sourceAttributes)
+
+            written++
+            println(
+                "$prefix  ok " +
+                    "(${source.width}x${source.height} -> thumb ${thumbnail.width}x${thumbnail.height}, " +
+                    "jpg ${fullSize.width}x${fullSize.height})",
+            )
+        } catch (e: Exception) {
+            failures++
+            println("$prefix  FAILED: ${e.message}")
+        }
+    }
+
+    val deleted = listOf(thumbnailDir, jpgDir).sumOf { dir -> deleteStale(dir, expectedNames) }
+
+    println()
+    println(
+        "Done: $written/${originals.size} originals processed, " +
+            "$deleted stale file(s) deleted, $failures failure(s).",
+    )
+    if (failures > 0) exitProcess(1)
+}
+
+fun resolveImagesDir(): File {
+    val override = System.getenv("IMAGES_DIR")
+    if (!override.isNullOrBlank()) return File(override).absoluteFile
+
+    val cwd = File(System.getProperty("user.dir")).absoluteFile
+    val candidates = listOf(
+        cwd,
+        File(cwd, "images"),
+        File(cwd, "shred-the-bodden/images"),
+        cwd.parentFile?.let { File(it, "shred-the-bodden/images") } ?: cwd,
+    )
+    return candidates.firstOrNull { File(it, "original").isDirectory }
+        ?: error("Could not find an 'original' folder. Run from the repo root or set IMAGES_DIR.")
+}
+
+fun outputName(file: File): String = file.nameWithoutExtension + ".jpg"
+
+/** 336x180: trim the black border, scale to fit (upscaling if needed), pad with black. */
+fun createThumbnail(source: BufferedImage): BufferedImage {
+    val trimmed = trimBlackBorder(source)
+    val scaled = scaleToFit(trimmed, thumbWidth, thumbHeight, allowUpscale = true)
+
+    val canvas = BufferedImage(thumbWidth, thumbHeight, BufferedImage.TYPE_INT_RGB)
+    val g = canvas.createGraphics()
+    try {
+        g.color = Color.BLACK
+        g.fillRect(0, 0, thumbWidth, thumbHeight)
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+        g.drawImage(scaled, (thumbWidth - scaled.width) / 2, (thumbHeight - scaled.height) / 2, null)
+    } finally {
+        g.dispose()
+    }
+    return canvas
+}
+
+/** Up to 1920x1080, aspect kept, never upscaled, transparent areas become black. */
+fun createJpg(source: BufferedImage): BufferedImage {
+    val trimmed = trimBlackBorder(source)
+    val scaled = scaleToFit(trimmed, maxJpgWidth, maxJpgHeight, allowUpscale = false)
+
+    val rgb = BufferedImage(scaled.width, scaled.height, BufferedImage.TYPE_INT_RGB)
+    val g = rgb.createGraphics()
+    try {
+        g.color = Color.BLACK
+        g.fillRect(0, 0, scaled.width, scaled.height)
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+        g.drawImage(scaled, 0, 0, null)
+    } finally {
+        g.dispose()
+    }
+    return rgb
+}
+
+fun scaleToFit(source: BufferedImage, maxWidth: Int, maxHeight: Int, allowUpscale: Boolean): BufferedImage {
+    val ratio = min(maxWidth.toDouble() / source.width, maxHeight.toDouble() / source.height)
+    val scale = if (allowUpscale) ratio else min(1.0, ratio)
+    val targetWidth = max(1, min(maxWidth, (source.width * scale).roundToInt()))
+    val targetHeight = max(1, min(maxHeight, (source.height * scale).roundToInt()))
+    if (targetWidth == source.width && targetHeight == source.height) return source
+    return scaleSmooth(source, targetWidth, targetHeight)
+}
+
+/** Progressive halving keeps downscaled images sharp and free of aliasing. */
+fun scaleSmooth(source: BufferedImage, targetWidth: Int, targetHeight: Int): BufferedImage {
+    var current = source
+    var width = source.width
+    var height = source.height
+    while (width > targetWidth * 2 || height > targetHeight * 2) {
+        width = max(targetWidth, width / 2)
+        height = max(targetHeight, height / 2)
+        current = drawScaled(current, width, height, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+    }
+    return drawScaled(current, targetWidth, targetHeight, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+}
+
+fun drawScaled(source: BufferedImage, width: Int, height: Int, interpolation: Any): BufferedImage {
+    val out = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
+    val g = out.createGraphics()
+    try {
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interpolation)
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+        g.drawImage(source, 0, 0, width, height, null)
+    } finally {
+        g.dispose()
+    }
+    return out
+}
+
+/**
+ * Removes rows and columns that are entirely black/transparent on the outside.
+ * Returns the source unchanged when there is nothing to trim or the image is
+ * completely black.
+ */
+fun trimBlackBorder(source: BufferedImage): BufferedImage {
+    val width = source.width
+    val height = source.height
+    val row = IntArray(width)
+
+    var top = -1
+    var bottom = -1
+    var left = width
+    var right = -1
+
+    for (y in 0 until height) {
+        source.getRGB(0, y, width, 1, row, 0, width)
+        var first = -1
+        var last = -1
+        for (x in 0 until width) {
+            if (!isBlack(row[x])) {
+                if (first < 0) first = x
+                last = x
+            }
+        }
+        if (first >= 0) {
+            if (top < 0) top = y
+            bottom = y
+            if (first < left) left = first
+            if (last > right) right = last
+        }
+    }
+
+    if (top < 0 || bottom < top || left > right) return source
+    if (left == 0 && top == 0 && right == width - 1 && bottom == height - 1) return source
+
+    return source.getSubimage(left, top, right - left + 1, bottom - top + 1)
+}
+
+fun isBlack(argb: Int): Boolean {
+    val alpha = argb ushr 24 and 0xff
+    if (alpha <= alphaThreshold) return true
+    val red = argb ushr 16 and 0xff
+    val green = argb ushr 8 and 0xff
+    val blue = argb and 0xff
+    return red <= blackThreshold && green <= blackThreshold && blue <= blackThreshold
+}
+
+fun writeJpeg(image: BufferedImage, target: File) {
+    val writer = ImageIO.getImageWritersByFormatName("jpeg").next()
+    val temp = File(target.parentFile, target.name + ".tmp")
+    try {
+        ImageIO.createImageOutputStream(temp).use { output ->
+            writer.output = output
+            val param = writer.defaultWriteParam
+            param.compressionMode = ImageWriteParam.MODE_EXPLICIT
+            param.compressionQuality = jpegQuality
+            writer.write(null, IIOImage(image, null, null), param)
+        }
+        try {
+            Files.move(
+                temp.toPath(),
+                target.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE,
+            )
+        } catch (_: Exception) {
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    } finally {
+        writer.dispose()
+        temp.delete()
+    }
+}
+
+/** Gives [target] the original's creation and modification time. */
+fun applyTimestamps(target: File, source: BasicFileAttributes) {
+    val path = target.toPath()
+    Files.setLastModifiedTime(path, source.lastModifiedTime())
+    try {
+        Files.setAttribute(path, "creationTime", source.creationTime())
+    } catch (_: Exception) {
+        // Creation time is not settable on every file system; modification time still matches.
+    }
+}
+
+/** Deletes files in [dir] whose name is not expected. Hidden files (.DS_Store) are kept. */
+fun deleteStale(dir: File, expectedNames: Set<String>): Int {
+    var deleted = 0
+    dir.listFiles { file -> file.isFile && !file.isHidden }?.forEach { file ->
+        if (file.name !in expectedNames) {
+            if (file.delete()) {
+                deleted++
+                println("deleted stale ${dir.name}/${file.name}")
+            } else {
+                System.err.println("could not delete stale ${dir.name}/${file.name}")
+            }
+        }
+    }
+    return deleted
+}
+
+main()
