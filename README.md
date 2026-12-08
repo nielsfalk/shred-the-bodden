@@ -5,9 +5,10 @@ dark, responsive landing page with a photo gallery and an imprint.
 
 ## Status
 
-T01 to T03 are complete: the repository, gallery images, image build script,
+T01 to T04 are complete: the repository, gallery images, image build script,
 Gradle multi-module scaffold, tests, git hooks, and the first three pages are in
-place. T04 adds gallery sorting and full-size navigation.
+place. The gallery shows Finder-tagged "Green" designs first, then the newest
+designs, and opens every image in a full-size viewer.
 
 ## Tech stack
 
@@ -35,7 +36,15 @@ pages on mobile and desktop.
 
 - Shows every image as a responsive grid of thumbnails.
 - Reads the generated `/images.json` manifest at runtime.
-- Sorting, the full-size view, and voting come in T04 and T05.
+- Uses the default order from `/images/gallery-order.json`: images tagged
+  **Green** in Finder first, then the rest newest first. The order is curated,
+  so there is no sort toggle, and the tag is not shown in the gallery.
+- Clicking a thumbnail opens the full-size image in an overlay:
+  - `Previous` and `Next` wrap around the gallery.
+  - `Back` or `Escape` closes the viewer.
+  - `ArrowLeft` and `ArrowRight` navigate while it is open.
+  - The page behind the overlay does not scroll.
+- Voting and vote-based sorting come in T05.
 
 ### Imprint (`/imprint`)
 
@@ -51,15 +60,26 @@ The image pipeline is `images/build-images.kts`:
 | `client/src/jsMain/resources/public/images/thumbnail/`    | 336x180 thumbnails with black padding | Yes       |
 | `client/src/jsMain/resources/public/images/jpg/`          | Full-size images, max 1920x1080       | Yes       |
 | `client/build/generated/image-manifest/public/images.json` | Gallery manifest, generated at build  | No        |
+| `client/src/jsMain/resources/public/images/gallery-order.json` | Default gallery order as a JSON list | Yes       |
 
 - Regenerate derived images with `kotlin images/build-images.kts`.
 - Set `OUTPUT_DIR` to write the derived images somewhere else.
 - The script trims black borders, flattens transparency onto black, and never
   upscales the full-size images.
-- Outputs inherit the source image's file modification time, which is the date
-  used for "newest first" sorting.
-- The Gradle task `generateImageManifest` turns those dates and paths into
-  `images.json`, which Kobweb serves from the site root.
+- Outputs inherit the source image's file creation and modification time.
+- Outputs inherit the source image's macOS Finder tags. Tag a source image
+  "Green" to feature it at the top of the gallery.
+- The script writes the default gallery order to `gallery-order.json` as a
+  plain JSON list of image names: Green-tagged images first, then the rest by
+  creation date, newest first. The client applies that list and appends any
+  image it does not list.
+- Finder tags are stored in extended attributes (`xattr`), which Git does not
+  track. Run the script on macOS with the original images present to restore
+  the tags; on other systems the tag step is skipped and the order is by
+  creation date only. The order file is committed, so a fresh clone keeps the
+  curated order.
+- The Gradle task `generateImageManifest` turns the paths into `images.json`,
+  which Kobweb serves from the site root.
 - Each source image produces one `.jpg` with the same base name in
   `thumbnail/` and `jpg/`.
 
@@ -94,6 +114,6 @@ Git commit rules are in [agents.md](agents.md).
 - [x] T01 create git repository with readme, agents.md, build-images.kts, thumbnails and jpg
 - [x] T02 set up the project from pwaTemplate with its Gradle configuration and stack
 - [x] T03 implement the landing page with hero, gallery, and imprint
-- [ ] T04 implement the gallery (thumbnail mode, date sorting, full-size navigation)
+- [x] T04 implement the gallery (thumbnail mode, green-tagged first then date sorting, full-size navigation)
 - [ ] T05 implement voting, vote-based sorting, and PostgreSQL persistence
 - [ ] T06 deploy the page
