@@ -1,0 +1,61 @@
+#!/bin/sh
+# Validates the commit message against the rules in agents.md.
+#
+# Rules checked:
+#   - first line: "[Txx] Short summary"
+#   - a "prompts:" section listing the prompts involved
+#   - at least two Co-authored-by trailers (agent and model)
+#   - no duplicate coauthors
+#   - the commit author is not listed as coauthor
+set -u
+
+. "$(dirname "$0")/lib.sh"
+
+MSG_FILE="$1"
+FIRST_LINE=$(head -n 1 "$MSG_FILE")
+
+# Skip checks for automatically generated messages.
+case "$FIRST_LINE" in
+    Merge*|Revert*|fixup!*|squash!*) exit 0 ;;
+esac
+
+errors=""
+
+# Task number and summary: "[T01] Short summary"
+if ! printf '%s\n' "$FIRST_LINE" | grep -Eq '^\[T[0-9]+\] .+'; then
+    errors="${errors}
+first line must match '[Txx] Short summary', got: $FIRST_LINE"
+fi
+
+# Prompt section (the "promts:" spelling used in older commits is accepted too)
+if ! grep -Eq '^(prompts?|promts):' "$MSG_FILE"; then
+    errors="${errors}
+missing 'prompts:' section"
+elif ! grep -Eq '^[[:space:]]*[-*] ' "$MSG_FILE"; then
+    errors="${errors}
+'prompts:' section must list at least one prompt"
+fi
+
+# Coauthors: at least two (agent and model), no duplicates, author not among them
+COAUTHORS=$(grep -i '^Co-authored-by:' "$MSG_FILE" | sed -E 's/^[Cc]o-[Aa]uthor[^:]*:[[:space:]]*//')
+COUNT=$(printf '%s\n' "$COAUTHORS" | grep -c '[^[:space:]]')
+if [ "$COUNT" -lt 2 ]; then
+    errors="${errors}
+need at least two Co-authored-by trailers (agent and model), found $COUNT"
+fi
+DUPES=$(printf '%s\n' "$COAUTHORS" | sort | uniq -d)
+if [ -n "$DUPES" ]; then
+    errors="${errors}
+duplicate coauthors: $(printf '%s' "$DUPES" | tr '\n' ';')"
+fi
+AUTHOR_EMAIL=$(git config user.email || true)
+if [ -n "$AUTHOR_EMAIL" ] && printf '%s\n' "$COAUTHORS" | grep -Fqi "$AUTHOR_EMAIL"; then
+    errors="${errors}
+the commit author must not appear as coauthor"
+fi
+
+if [ -n "$errors" ]; then
+    echo "Commit message does not follow the rules in agents.md:" >&2
+    printf '%s\n' "$errors" >&2
+    exit 1
+fi

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs the client and server tests before pushing.
+set -e
+
+. "$(dirname "$0")/lib.sh"
+
+cd "$(repo_root)"
+
+echo "Running client and server tests..."
+./gradlew check
