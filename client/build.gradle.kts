@@ -32,28 +32,33 @@ dataTableScanner {
     sourceSets = listOf("jsTest")
 }
 
+val imageExtensions = setOf("jpg", "png")
+
 // The gallery reads this manifest at runtime. Keeping it generated means the
-// image list cannot drift from the jpg resources.
+// image list cannot drift from the full-size image resources. Images with
+// transparency are png, all others jpg; the thumbnail always has the same
+// file extension as its full-size image.
 val generateImageManifest by tasks.registering {
     group = "build"
-    description = "Generates images.json for the gallery from the jpg resources"
+    description = "Generates images.json for the gallery from the full-size image resources"
 
-    val jpgDir = layout.projectDirectory.dir("src/jsMain/resources/public/images/jpg")
+    val fullSizeDir = layout.projectDirectory.dir("src/jsMain/resources/public/images/full")
     val manifestDir = layout.buildDirectory.dir("generated/image-manifest")
 
-    inputs.dir(jpgDir)
+    inputs.dir(fullSizeDir)
     outputs.dir(manifestDir)
 
     doLast {
-        val files = jpgDir.asFile
-            .listFiles { file -> file.isFile && file.extension.equals("jpg", ignoreCase = true) }
+        val files = fullSizeDir.asFile
+            .listFiles { file -> file.isFile && file.extension.lowercase() in imageExtensions }
             ?.sortedBy { it.name }
             .orEmpty()
 
         val entries = files.joinToString(",\n") { file ->
             val name = file.nameWithoutExtension
+            val extension = file.extension.lowercase()
             val escaped = name.replace("\\", "\\\\").replace("\"", "\\\"")
-            """    {"name":"$escaped","thumbnail":"/images/thumbnail/$escaped.jpg","jpg":"/images/jpg/$escaped.jpg"}"""
+            """    {"name":"$escaped","thumbnail":"/images/thumbnail/$escaped.$extension","full":"/images/full/$escaped.$extension"}"""
         }
 
         // "public" because Kobweb serves the contents of public/ from the site root.

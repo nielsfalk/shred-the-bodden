@@ -9,7 +9,7 @@ data class ImageManifest(val images: List<GalleryImage>)
 data class GalleryImage(
     val name: String,
     val thumbnail: String,
-    val jpg: String,
+    val full: String,
 )
 
 /**

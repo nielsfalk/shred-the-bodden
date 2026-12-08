@@ -44,5 +44,5 @@ private fun String.toNames(): List<String> = split(",").filter { it.isNotBlank()
 private fun galleryImage(name: String) = GalleryImage(
     name = name,
     thumbnail = "/images/thumbnail/$name.jpg",
-    jpg = "/images/jpg/$name.jpg",
+    full = "/images/full/$name.jpg",
 )

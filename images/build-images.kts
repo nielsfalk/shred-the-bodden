@@ -1,15 +1,17 @@
 #!/usr/bin/env kotlin
 // Generates derived images for the shred-the-bodden gallery.
 //
-//   original/* -> client/src/jsMain/resources/public/images/thumbnail/*.jpg
-//                 336x180, black borders trimmed, aspect kept, black padding
-//   original/* -> client/src/jsMain/resources/public/images/jpg/*.jpg
+//   original/* -> client/src/jsMain/resources/public/images/thumbnail/*
+//                 336x180, black borders trimmed, aspect kept, padding
+//   original/* -> client/src/jsMain/resources/public/images/full/*
 //                 max 1920x1080, aspect kept, never upscaled
 //
-// Transparent pixels are flattened onto black in every output. Each output
-// gets the original's creation and modification time and the original's macOS
-// Finder tags. Files in thumbnail/ and jpg/ that have no matching file in
-// original/ are deleted, so the folders always mirror the originals.
+// Transparency is kept. An original with transparent pixels becomes a .png
+// with transparent padding; every other original becomes a .jpg with black
+// padding. Each output gets the original's creation and modification time and
+// the original's macOS Finder tags. Files in thumbnail/ and full/ that have no
+// matching file in original/ are deleted, so the folders always mirror the
+// originals.
 //
 // The script also writes images/gallery-order.json: the default gallery order,
 // with Finder-tagged "Green" images first, then the rest by creation date
@@ -38,9 +40,11 @@ System.setProperty("java.awt.headless", "true")
 
 val thumbWidth = 336
 val thumbHeight = 180
-val maxJpgWidth = 1920
-val maxJpgHeight = 1080
+val maxFullSizeWidth = 1920
+val maxFullSizeHeight = 1080
 val jpegQuality = 0.9f
+// For the PNG writer a lower quality value means stronger compression; 0 is the strongest.
+val pngCompressionQuality = 0.0f
 val blackThreshold = 24
 val alphaThreshold = 16
 val imageExtensions = setOf("png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff")
@@ -58,7 +62,7 @@ fun main() {
     val originalDir = File(imagesDir, "original")
     val outputDir = resolveOutputDir(imagesDir)
     val thumbnailDir = File(outputDir, "thumbnail").apply { mkdirs() }
-    val jpgDir = File(outputDir, "jpg").apply { mkdirs() }
+    val fullSizeDir = File(outputDir, "full").apply { mkdirs() }
 
     println("Images folder: $imagesDir")
 
@@ -71,7 +75,7 @@ fun main() {
         return
     }
 
-    val collisions = originals.groupBy { outputName(it) }.filterValues { it.size > 1 }
+    val collisions = originals.groupBy { baseName(it) }.filterValues { it.size > 1 }
     if (collisions.isNotEmpty()) {
         collisions.forEach { (name, files) ->
             System.err.println("Output name collision for $name: ${files.joinToString { it.name }}")
@@ -79,15 +83,17 @@ fun main() {
         exitProcess(1)
     }
 
-    val expectedNames = originals.map { outputName(it) }.toSet()
+    // Both possible file names count as expected until the format is known, so
+    // a failed original never loses its existing output.
+    val expectedNames = originals.flatMap { file -> OutputFormat.entries.map { outputName(file, it) } }.toMutableSet()
 
     var written = 0
     var failures = 0
+    var transparentImages = 0
     val entries = mutableListOf<GalleryEntry>()
 
     originals.forEachIndexed { index, file ->
-        val name = outputName(file)
-        val prefix = "[${index + 1}/${originals.size}] ${file.name} -> $name"
+        val prefix = "[${index + 1}/${originals.size}] ${file.name}"
         try {
             if (file.extension.lowercase() !in imageExtensions) {
                 throw IllegalArgumentException("unsupported file type '${file.extension}'")
@@ -95,34 +101,40 @@ fun main() {
             val source = ImageIO.read(file)
                 ?: throw IllegalArgumentException("no image reader available for this file")
 
-            val thumbnail = createThumbnail(source)
-            writeJpeg(thumbnail, File(thumbnailDir, name))
+            val format = outputFormat(source)
+            val transparent = format == OutputFormat.PNG
+            val name = outputName(file, format)
+            expectedNames.remove(outputName(file, format.other()))
 
-            val fullSize = createJpg(source)
-            writeJpeg(fullSize, File(jpgDir, name))
+            val thumbnail = createThumbnail(source, transparent)
+            writeImage(thumbnail, File(thumbnailDir, name))
+
+            val fullSize = createFullSize(source, transparent)
+            writeImage(fullSize, File(fullSizeDir, name))
 
             val sourceAttributes = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
             applyTimestamps(File(thumbnailDir, name), sourceAttributes)
-            applyTimestamps(File(jpgDir, name), sourceAttributes)
+            applyTimestamps(File(fullSizeDir, name), sourceAttributes)
 
             val finderTags = readFinderTags(file)
             applyFinderTags(File(thumbnailDir, name), finderTags)
-            applyFinderTags(File(jpgDir, name), finderTags)
+            applyFinderTags(File(fullSizeDir, name), finderTags)
 
             val created = sourceAttributes.creationTime().toMillis()
                 .takeIf { it > 0 }
                 ?: sourceAttributes.lastModifiedTime().toMillis()
             entries += GalleryEntry(
-                name = file.nameWithoutExtension,
+                name = baseName(file),
                 green = hasGreenTag(finderTags),
                 created = created,
             )
 
             written++
+            if (transparent) transparentImages++
             println(
-                "$prefix  ok " +
+                "$prefix -> $name  ok " +
                     "(${source.width}x${source.height} -> thumb ${thumbnail.width}x${thumbnail.height}, " +
-                    "jpg ${fullSize.width}x${fullSize.height})",
+                    "full ${fullSize.width}x${fullSize.height}, ${if (transparent) "transparent" else "opaque"})",
             )
         } catch (e: Exception) {
             failures++
@@ -130,7 +142,7 @@ fun main() {
         }
     }
 
-    val deleted = listOf(thumbnailDir, jpgDir).sumOf { dir -> deleteStale(dir, expectedNames) }
+    val deleted = listOf(thumbnailDir, fullSizeDir).sumOf { dir -> deleteStale(dir, expectedNames) }
     val orderFile = File(outputDir, orderFileName)
     writeGalleryOrder(orderFile, entries)
 
@@ -140,7 +152,32 @@ fun main() {
             "$deleted stale file(s) deleted, $failures failure(s).",
     )
     println("Order: ${entries.count { it.green }} green first, then newest by creation date -> $orderFile")
+    println("Format: $transparentImages with transparency as png, ${written - transparentImages} as jpg")
     if (failures > 0) exitProcess(1)
+}
+
+/** Output format of a derived image: PNG keeps transparency, JPEG is smaller for opaque images. */
+enum class OutputFormat(val extension: String) {
+    JPG("jpg"),
+    PNG("png"),
+    ;
+
+    fun other(): OutputFormat = if (this == JPG) PNG else JPG
+}
+
+fun baseName(file: File): String = file.nameWithoutExtension
+
+fun outputName(file: File, format: OutputFormat): String = "${baseName(file)}.${format.extension}"
+
+/** PNG when the image has any pixel that is not fully opaque; JPEG otherwise. */
+fun outputFormat(source: BufferedImage): OutputFormat {
+    if (!source.colorModel.hasAlpha()) return OutputFormat.JPG
+    val row = IntArray(source.width)
+    for (y in 0 until source.height) {
+        source.getRGB(0, y, source.width, 1, row, 0, source.width)
+        if (row.any { it ushr 24 != 255 }) return OutputFormat.PNG
+    }
+    return OutputFormat.JPG
 }
 
 fun resolveImagesDir(): File {
@@ -165,18 +202,23 @@ fun resolveOutputDir(imagesDir: File): File {
     return File(imagesDir.parentFile, "client/src/jsMain/resources/public/images").absoluteFile
 }
 
-fun outputName(file: File): String = file.nameWithoutExtension + ".jpg"
-
-/** 336x180: trim the black border, scale to fit (upscaling if needed), pad with black. */
-fun createThumbnail(source: BufferedImage): BufferedImage {
+/**
+ * 336x180: trim the black or transparent border, scale to fit (upscaling if
+ * needed), pad. The padding is transparent for a [transparent] image and black
+ * otherwise.
+ */
+fun createThumbnail(source: BufferedImage, transparent: Boolean): BufferedImage {
     val trimmed = trimBlackBorder(source)
     val scaled = scaleToFit(trimmed, thumbWidth, thumbHeight, allowUpscale = true)
 
-    val canvas = BufferedImage(thumbWidth, thumbHeight, BufferedImage.TYPE_INT_RGB)
+    val canvas =
+        BufferedImage(thumbWidth, thumbHeight, if (transparent) BufferedImage.TYPE_INT_ARGB else BufferedImage.TYPE_INT_RGB)
     val g = canvas.createGraphics()
     try {
-        g.color = Color.BLACK
-        g.fillRect(0, 0, thumbWidth, thumbHeight)
+        if (!transparent) {
+            g.color = Color.BLACK
+            g.fillRect(0, 0, thumbWidth, thumbHeight)
+        }
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
@@ -187,23 +229,26 @@ fun createThumbnail(source: BufferedImage): BufferedImage {
     return canvas
 }
 
-/** Up to 1920x1080, aspect kept, never upscaled, transparent areas become black. */
-fun createJpg(source: BufferedImage): BufferedImage {
+/** Up to 1920x1080, aspect kept, never upscaled; transparency is kept or flattened onto black. */
+fun createFullSize(source: BufferedImage, transparent: Boolean): BufferedImage {
     val trimmed = trimBlackBorder(source)
-    val scaled = scaleToFit(trimmed, maxJpgWidth, maxJpgHeight, allowUpscale = false)
+    val scaled = scaleToFit(trimmed, maxFullSizeWidth, maxFullSizeHeight, allowUpscale = false)
 
-    val rgb = BufferedImage(scaled.width, scaled.height, BufferedImage.TYPE_INT_RGB)
-    val g = rgb.createGraphics()
+    val image =
+        BufferedImage(scaled.width, scaled.height, if (transparent) BufferedImage.TYPE_INT_ARGB else BufferedImage.TYPE_INT_RGB)
+    val g = image.createGraphics()
     try {
-        g.color = Color.BLACK
-        g.fillRect(0, 0, scaled.width, scaled.height)
+        if (!transparent) {
+            g.color = Color.BLACK
+            g.fillRect(0, 0, scaled.width, scaled.height)
+        }
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
         g.drawImage(scaled, 0, 0, null)
     } finally {
         g.dispose()
     }
-    return rgb
+    return image
 }
 
 fun scaleToFit(source: BufferedImage, maxWidth: Int, maxHeight: Int, allowUpscale: Boolean): BufferedImage {
@@ -289,15 +334,17 @@ fun isBlack(argb: Int): Boolean {
     return red <= blackThreshold && green <= blackThreshold && blue <= blackThreshold
 }
 
-fun writeJpeg(image: BufferedImage, target: File) {
-    val writer = ImageIO.getImageWritersByFormatName("jpeg").next()
+/** Writes a JPEG with the configured quality or a PNG with the strongest compression. */
+fun writeImage(image: BufferedImage, target: File) {
+    val isPng = target.extension.equals("png", ignoreCase = true)
+    val writer = ImageIO.getImageWritersByFormatName(if (isPng) "png" else "jpeg").next()
     val temp = File(target.parentFile, target.name + ".tmp")
     try {
         ImageIO.createImageOutputStream(temp).use { output ->
             writer.output = output
             val param = writer.defaultWriteParam
             param.compressionMode = ImageWriteParam.MODE_EXPLICIT
-            param.compressionQuality = jpegQuality
+            param.compressionQuality = if (isPng) pngCompressionQuality else jpegQuality
             writer.write(null, IIOImage(image, null, null), param)
         }
         try {

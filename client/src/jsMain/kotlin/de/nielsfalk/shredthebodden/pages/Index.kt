@@ -38,7 +38,7 @@ import org.jetbrains.compose.web.css.cssRem
 import org.jetbrains.compose.web.css.percent
 import org.jetbrains.compose.web.css.px
 
-private const val HERO_IMAGE = "/images/jpg/logo-52-grunge-schwarz-silver-popping_bearbeitet.jpg"
+private const val HERO_IMAGE = "/images/full/logo-52-grunge-schwarz-silver-popping_bearbeitet.png"
 
 @Page
 @Composable

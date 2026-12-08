@@ -248,7 +248,7 @@ private fun FullSizeViewer(
                 )
             }
             Image(
-                src = image.jpg,
+                src = image.full,
                 description = imageDescription(image.name),
                 modifier = Modifier
                     .fillMaxWidth()
