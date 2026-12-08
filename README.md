@@ -5,22 +5,19 @@ dark, responsive landing page with a photo gallery and an imprint.
 
 ## Status
 
-T01 is complete: the repository, gallery images, image build script, and project
-rules are in place. The application scaffold is planned in T02.
+T01 and T02 are complete: the repository, gallery images, image build script,
+Gradle multi-module scaffold, placeholder page, health endpoint, tests, and git
+hooks are in place. The landing page is planned in T03.
 
-## Tech stack (planned)
-
-The project will use the stack and Gradle configuration from the sibling
-`pwaTemplate` project. Setting it up is T02.
+## Tech stack
 
 - **Client:** Kobweb (Kotlin/JS) with Silk UI components
 - **Server:** Ktor
-- **Database:** PostgreSQL via Exposed, started locally with Docker Compose
 - **Shared:** Kotlin Multiplatform module for models, validation, and utilities
 - **Build:** Gradle multi-module build (`client`, `server`, `shared`)
-- **Tests:** Kotest `FreeSpec`, Kotlin power asserts, Kotlin Datatable plugin,
-  Testcontainers
+- **Tests:** Kotest `FreeSpec`, Kotlin power asserts, Kotlin Datatable plugin
 - **Git hooks:** `scripts/git-hooks`, installed with `./gradlew installHooks`
+- **Database:** PostgreSQL via Exposed will be added with voting (T05)
 
 ## Page
 
@@ -71,19 +68,25 @@ The image pipeline is `images/build-images.kts`:
 
 ## Development
 
-Prerequisites once T02 is complete:
+Prerequisites:
 
 - JDK 21+
-- Docker (for PostgreSQL)
-- Kobweb CLI
+- [Kobweb CLI](https://github.com/varabyte/kobweb-cli) for the client dev server
 
-Planned build and run commands:
+Build and run:
 
 ```sh
-docker compose up -d
 ./gradlew build
 ./gradlew :server:run
 cd client && kobweb run
+```
+
+The server exposes `GET http://localhost:8080/api/health`.
+
+Install the Git hooks once per clone:
+
+```sh
+./gradlew installHooks
 ```
 
 Git commit rules are in [agents.md](agents.md).
@@ -91,8 +94,8 @@ Git commit rules are in [agents.md](agents.md).
 ## Tasks
 
 - [x] T01 create git repository with readme, agents.md, build-images.kts, thumbnails and jpg
-- [ ] T02 set up the project from pwaTemplate with its Gradle configuration and stack
+- [x] T02 set up the project from pwaTemplate with its Gradle configuration and stack
 - [ ] T03 implement the landing page with hero, gallery, and imprint
 - [ ] T04 implement the gallery (thumbnail mode, date sorting, full-size navigation)
-- [ ] T05 implement voting and vote-based sorting
+- [ ] T05 implement voting, vote-based sorting, and PostgreSQL persistence
 - [ ] T06 deploy the page
