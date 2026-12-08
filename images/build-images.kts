@@ -1,8 +1,10 @@
 #!/usr/bin/env kotlin
 // Generates derived images for the shred-the-bodden gallery.
 //
-//   original/*  -> thumbnail/*.jpg  336x180, black borders trimmed, aspect kept, black padding
-//   original/*  -> jpg/*.jpg        max 1920x1080, aspect kept, never upscaled
+//   original/* -> client/src/jsMain/resources/public/images/thumbnail/*.jpg
+//                 336x180, black borders trimmed, aspect kept, black padding
+//   original/* -> client/src/jsMain/resources/public/images/jpg/*.jpg
+//                 max 1920x1080, aspect kept, never upscaled
 //
 // Transparent pixels are flattened onto black in every output. Each output
 // gets the original's creation and modification time. Files in thumbnail/ and
@@ -10,7 +12,8 @@
 // always mirror the originals.
 //
 // Run with: kotlin shred-the-bodden/images/build-images.kts
-// Override the images folder with: IMAGES_DIR=/path/to/images kotlin build-images.kts
+// Override the source folder with: IMAGES_DIR=/path/to/images kotlin build-images.kts
+// Override the output folder with: OUTPUT_DIR=/path/to/output kotlin build-images.kts
 
 import java.awt.Color
 import java.awt.RenderingHints
@@ -41,8 +44,9 @@ val imageExtensions = setOf("png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff")
 fun main() {
     val imagesDir = resolveImagesDir()
     val originalDir = File(imagesDir, "original")
-    val thumbnailDir = File(imagesDir, "thumbnail").apply { mkdirs() }
-    val jpgDir = File(imagesDir, "jpg").apply { mkdirs() }
+    val outputDir = resolveOutputDir(imagesDir)
+    val thumbnailDir = File(outputDir, "thumbnail").apply { mkdirs() }
+    val jpgDir = File(outputDir, "jpg").apply { mkdirs() }
 
     println("Images folder: $imagesDir")
 
@@ -123,6 +127,13 @@ fun resolveImagesDir(): File {
     )
     return candidates.firstOrNull { File(it, "original").isDirectory }
         ?: error("Could not find an 'original' folder. Run from the repo root or set IMAGES_DIR.")
+}
+
+/** Derived images live in the Kobweb client's public resources so they ship with the site. */
+fun resolveOutputDir(imagesDir: File): File {
+    val override = System.getenv("OUTPUT_DIR")
+    if (!override.isNullOrBlank()) return File(override).absoluteFile
+    return File(imagesDir.parentFile, "client/src/jsMain/resources/public/images").absoluteFile
 }
 
 fun outputName(file: File): String = file.nameWithoutExtension + ".jpg"
