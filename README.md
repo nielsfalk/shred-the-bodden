@@ -1,7 +1,8 @@
 # Shred the Bodden
 
 Shred the Bodden is a non-commercial kitesurfing merch brand. This project is its
-dark, responsive landing page with a photo gallery and an imprint.
+dark, responsive landing page with a photo gallery and an imprint. The site is
+published at <https://nielsfalk.github.io/shred-the-bodden/>.
 
 ## Status
 
