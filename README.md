@@ -230,3 +230,6 @@ The static site is published to GitHub Pages by the workflow in
   - Commit the regenerated files in `client/src/jsMain/resources/public/images/`, including `gallery-order.json`. Pushing publishes them through the deployment workflow.
 - [x] T11 label the images as generated with artificial intelligence, as Article 50 of the EU AI Act asks
 - [x] T12 navigate the full-size gallery view by swiping horizontally or vertically on mobile devices; the arrow keys stay
+- [ ] T13 refactor the Kotlin code towards its idiomatic forms wherever a clearer form exists; this task repeats and stays open
+  - Replace string concatenation with string templates: `"Total: " + total` becomes `"Total: $total"`, and text made only of literals becomes one string.
+  - The behaviour stays the same, and `./gradlew build` passes.
