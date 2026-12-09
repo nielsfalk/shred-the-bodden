@@ -132,9 +132,7 @@ fun main() {
             written++
             if (transparent) transparentImages++
             println(
-                "$prefix -> $name  ok " +
-                    "(${source.width}x${source.height} -> thumb ${thumbnail.width}x${thumbnail.height}, " +
-                    "full ${fullSize.width}x${fullSize.height}, ${if (transparent) "transparent" else "opaque"})",
+                "$prefix -> $name  ok (${source.width}x${source.height} -> thumb ${thumbnail.width}x${thumbnail.height}, full ${fullSize.width}x${fullSize.height}, ${if (transparent) "transparent" else "opaque"})",
             )
         } catch (e: Exception) {
             failures++
@@ -148,8 +146,7 @@ fun main() {
 
     println()
     println(
-        "Done: $written/${originals.size} originals processed, " +
-            "$deleted stale file(s) deleted, $failures failure(s).",
+        "Done: $written/${originals.size} originals processed, $deleted stale file(s) deleted, $failures failure(s).",
     )
     println("Order: ${entries.count { it.green }} green first, then newest by creation date -> $orderFile")
     println("Format: $transparentImages with transparency as png, ${written - transparentImages} as jpg")
@@ -338,7 +335,7 @@ fun isBlack(argb: Int): Boolean {
 fun writeImage(image: BufferedImage, target: File) {
     val isPng = target.extension.equals("png", ignoreCase = true)
     val writer = ImageIO.getImageWritersByFormatName(if (isPng) "png" else "jpeg").next()
-    val temp = File(target.parentFile, target.name + ".tmp")
+    val temp = File(target.parentFile, "${target.name}.tmp")
     try {
         ImageIO.createImageOutputStream(temp).use { output ->
             writer.output = output

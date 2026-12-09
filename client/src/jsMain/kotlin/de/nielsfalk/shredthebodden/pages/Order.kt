@@ -53,8 +53,7 @@ fun OrderPage() {
                 modifier = Modifier.fontSize(2.5.cssRem).fontWeight(800).color(Theme.neonGreen),
             )
             SpanText(
-                "Shred the Bodden sells nothing itself. You can put any design from the gallery on your own " +
-                    "merch in four steps:",
+                "Shred the Bodden sells nothing itself. You can put any design from the gallery on your own merch in four steps:",
                 modifier = Modifier.color(Theme.muted),
             )
             Ol(attrs = Modifier.padding(0.px, 0.px, 0.px, 1.5.cssRem).toAttrs()) {

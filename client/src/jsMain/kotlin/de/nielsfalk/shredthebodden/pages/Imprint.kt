@@ -65,8 +65,7 @@ fun ImprintPage() {
             }
 
             SpanText(
-                "Person responsible for the content under § 10 paragraph 3 MDStV (State Treaty on Media Services): " +
-                    "Niels Falk (address as above)",
+                "Person responsible for the content under § 10 paragraph 3 MDStV (State Treaty on Media Services): Niels Falk (address as above)",
                 modifier = Modifier.color(Theme.muted).lineHeight(1.6),
             )
 
@@ -75,14 +74,12 @@ fun ImprintPage() {
                 modifier = Modifier.fontSize(1.25.cssRem).fontWeight(700),
             )
             SpanText(
-                "All images and designs shown on this website were generated with artificial intelligence. " +
-                    "Notice under Article 50 of Regulation (EU) 2024/1689 (AI Act).",
+                "All images and designs shown on this website were generated with artificial intelligence. Notice under Article 50 of Regulation (EU) 2024/1689 (AI Act).",
                 modifier = Modifier.lineHeight(1.6),
             )
 
             SpanText(
-                "Liability notice: Despite careful control of the content, we accept no liability for the content " +
-                    "of external links. The operators of the linked pages are solely responsible for their content.",
+                "Liability notice: Despite careful control of the content, we accept no liability for the content of external links. The operators of the linked pages are solely responsible for their content.",
                 modifier = Modifier.color(Theme.muted).lineHeight(1.6),
             )
         }
