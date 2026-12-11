@@ -8,13 +8,16 @@ import com.varabyte.kobweb.compose.ui.modifiers.minHeight
 import com.varabyte.kobweb.core.App
 import com.varabyte.kobweb.silk.SilkApp
 import com.varabyte.kobweb.silk.components.layout.Surface
+import de.nielsfalk.shredthebodden.ui.GlobalStyleSheet
 import de.nielsfalk.shredthebodden.ui.Theme
+import org.jetbrains.compose.web.css.Style
 import org.jetbrains.compose.web.css.vh
 
 @App
 @Composable
 fun AppEntry(content: @Composable () -> Unit) {
     SilkApp {
+        Style(GlobalStyleSheet)
         Surface(
             Modifier
                 .minHeight(100.vh)
