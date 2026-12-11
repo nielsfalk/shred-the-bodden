@@ -23,6 +23,7 @@ kobweb {
     app {
         index {
             description.set("Shred the Bodden")
+            faviconPath.set("/favicon.png")
         }
     }
 }

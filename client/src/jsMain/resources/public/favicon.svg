@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="SRD BDN">
+  <rect width="512" height="512" fill="#070709"/>
+  <g font-family="Futura, 'Futura Condensed ExtraBold', 'Arial Black', Helvetica, sans-serif"
+     font-weight="900"
+     font-size="176"
+     text-anchor="middle"
+     letter-spacing="8">
+    <g fill="#FF2BD6" opacity="0.85" transform="translate(8 8)">
+      <text x="256" y="218">SRD</text>
+      <text x="256" y="410">BDN</text>
+    </g>
+    <g fill="#39FF14" stroke="#39FF14" stroke-width="4" paint-order="stroke">
+      <text x="256" y="218">SRD</text>
+      <text x="256" y="410">BDN</text>
+    </g>
+  </g>
+</svg>
